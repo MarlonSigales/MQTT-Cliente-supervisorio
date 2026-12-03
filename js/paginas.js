@@ -547,9 +547,10 @@ PAGINAS.logs = {
         });
         return null;
     },
-    atualizar() {
+    atualizar(sujos, forcar) {
         if (LOGS.aba === 'monitor') desenharMonitor();
-        if (LOGS.aba === 'descobrir' && RT.tick % 3 === 0 && [...RT.descobrindo.keys()].length) {
+        // dentro do próprio renderPagina, redesenhar de novo entraria em laço sem fim
+        if (!App.renderizando && LOGS.aba === 'descobrir' && RT.tick % 3 === 0 && [...RT.descobrindo.keys()].length) {
             if (!document.activeElement || !document.activeElement.closest('#app')) renderPagina(true);
         }
     }

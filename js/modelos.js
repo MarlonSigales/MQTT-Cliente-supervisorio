@@ -285,6 +285,53 @@ const MODELOS_PRONTOS = {
     }
 };
 
+/**
+ * AULA: estação BME280 do laboratório (a planta mais simples possível, para aprender o supervisório).
+ * O nó ESP32 + BME280 publica no broker do laboratório (servidor MQTT agrícola, Orange Pi) a cada 5 min e dorme
+ * (light sleep), com o número seguido da unidade no texto, como aparece no cliente MQTT do celular assinando "#":
+ *   sensor/bme280/temperatura "24.92 *C" · /umidade "49.96 %" · /pressao "758.01 mmHg" · /altitude "22.07 m"
+ *   sensor/bme280/debug "Dados enviados. Entrando em Light Sleep por 5 min."
+ * Prefixo "sensor/bme280"; equações: ponto de orvalho (Magnus), pressão em hPa e umidade absoluta. Como o sensor
+ * manda a cada 5 min, "sem dados" só depois de 15 min (3 envios perdidos). A planta virtual publica a cada 10 s.
+ */
+MODELOS_PRONTOS.aula_bme280 = {
+    nome: 'Aula: estação BME280 do laboratório',
+    resumo: 'Um ESP32 com BME280 (temperatura, umidade, pressão e altitude) publicando em sensor/bme280/… no broker do laboratório a cada 5 min. A planta mais simples para aprender: descobrir tópicos, variáveis, equações, alarmes, gráficos, sinótico e relatório.',
+    montar(prefixo = 'sensor/bme280') {
+        const b = construtor('Estação BME280 — Laboratório', prefixo);
+        b.pl.conexao.url = 'wss://10.0.0.100:9443';
+        const a = b.area('Laboratório de Instrumentação Agrícola');
+        const eq = b.equip('Estação BME280', 'estacao', a);
+        const sem = { semDadosS: 900 };
+        const T = b.tag(eq, { nome: 'Temperatura do ar', variavel: 'temperatura', tipo: 'temperatura', topico: 'temperatura', faixa: [10, 40], lim: Object.assign({ h: 30, hh: 35, l: 15, atrasoS: 0, histerese: 0.5 }, sem) });
+        const U = b.tag(eq, { nome: 'Umidade relativa do ar', variavel: 'umidade', tipo: 'umidade', topico: 'umidade', lim: Object.assign({ h: 80, l: 30, atrasoS: 0, histerese: 2 }, sem) });
+        const P = b.tag(eq, { nome: 'Pressão atmosférica', variavel: 'pressao', tipo: 'pressao', unidade: 'mmHg', topico: 'pressao', faixa: [740, 780], dec: 2, lim: Object.assign({ l: 750, atrasoS: 0, histerese: 0.5, ativo: false }, sem) });
+        const H = b.tag(eq, { nome: 'Altitude estimada', variavel: 'altitude', tipo: 'generico', unidade: 'm', topico: 'altitude', faixa: [-50, 100], dec: 1 });
+        const O = b.tag(eq, { nome: 'Ponto de orvalho', variavel: 'orvalho_ar', tipo: 'orvalho', origem: 'calc', expr: 'orvalho(temperatura, umidade)' });
+        const Ph = b.tag(eq, { nome: 'Pressão em hPa', variavel: 'pressao_hpa', tipo: 'pressao', unidade: 'hPa', origem: 'calc', expr: 'pressao * 1.33322', faixa: [990, 1040], dec: 1 });
+        const Ua = b.tag(eq, { nome: 'Umidade absoluta', variavel: 'umidade_abs', tipo: 'equacao', unidade: 'g/m³', origem: 'calc', expr: 'umidade_absoluta(temperatura, umidade)', faixa: [0, 30], dec: 1 });
+        [T, U, P, H].forEach(t => { t.limites.semDadosS = 900; });
+        b.pl.alarmesExtra.push({ id: uid('ax'), nome: 'Risco de condensação: ar a menos de 2 °C do ponto de orvalho', expr: 'temperatura - orvalho_ar < 2', prioridade: 3, atrasoS: 0, ativo: true });
+        const S = b.pl.sinotico; S.largura = 1100; S.altura = 560;
+        b.el('area', 20, 20, { w: 1060, h: 520, rotulo: 'Laboratório de Instrumentação Agrícola (sala 401)' });
+        b.el('estacao', 90, 140, { eq: eq.id, rotulo: 'Estação BME280 (ESP32)', w: 110, h: 150, tags: [] });
+        [[T, 120], [U, 180], [P, 240], [H, 300]].forEach(([t, y]) => b.el('valor', 300, y, { tag: t.id, w: 300 }));
+        [[O, 120], [Ph, 180], [Ua, 240]].forEach(([t, y]) => b.el('valor', 680, y, { tag: t.id, w: 300 }));
+        b.el('texto', 300, 76, { rotulo: 'Medido pelo BME280 (publica a cada 5 min)', w: 330, h: 24 });
+        b.el('texto', 680, 76, { rotulo: 'Calculado pelo supervisório (equações)', w: 330, h: 24 });
+        b.el('texto', 90, 420, { rotulo: 'Tópicos: sensor/bme280/temperatura · umidade · pressao · altitude · debug', w: 900, h: 24 });
+        b.pl.simulacao = { periodoS: 10, modelos: [
+            { nome: 't', tipo: 'alg', expr: '24 + 2.5 * onda(86400) + 0.3 * onda(1800)', topico: 'temperatura', ruido: 0.05, dec: 2, sufixo: ' *C' },
+            { nome: 'ur', tipo: 'alg', expr: '55 - 8 * onda(86400) + 2 * onda(2400)', topico: 'umidade', ruido: 0.2, dec: 2, sufixo: ' %', min: 0, max: 100 },
+            { nome: 'p_hpa', tipo: 'alg', expr: '1010.6 + 1.2 * onda(43200)', ruido: 0.03 },
+            { nome: 'p', tipo: 'alg', expr: 'p_hpa / 1.33322', topico: 'pressao', dec: 2, sufixo: ' mmHg' },
+            { nome: 'alt', tipo: 'alg', expr: '44330 * (1 - (p_hpa / 1013.25) ^ (1 / 5.255))', topico: 'altitude', ruido: 0.1, dec: 2, sufixo: ' m' },
+            { nome: 'debug', tipo: 'texto', topico: 'debug', texto: 'Dados enviados. Entrando em Light Sleep por 5 min.' }
+        ] };
+        return b.pl;
+    }
+};
+
 /** Planta em branco já com uma área (para não começar do nada). */
 function plantaEmBranco(nome = 'Minha planta') {
     const pl = criarPlanta(nome);

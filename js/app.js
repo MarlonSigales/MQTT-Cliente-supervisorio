@@ -8,7 +8,7 @@
 
 'use strict';
 
-const App = { rota: 'inicio', param: '', pagina: null, versao: '20261119c' };
+const App = { rota: 'inicio', param: '', pagina: null, versao: '20261202a' };
 const PAGINAS = {};        // nome → { titulo, render(param) → html, montar?(raiz, param), atualizar?(sujos, forcar) }
 const ACOES = {};          // data-acao → função(botão, evento)
 
@@ -270,7 +270,8 @@ function renderPagina(manterRolagem = false) {
     catch (e) { console.error(e); raiz.innerHTML = `<div class="container"><div class="card"><h2>Algo deu errado nesta tela</h2><p class="nota">${esc(e.message)}</p></div></div>`; }
     renderMenu();
     if (P.montar) { try { App._limpar = P.montar(raiz, App.param) || null; } catch (e) { console.error(e); } }
-    if (P.atualizar) P.atualizar(new Set(), true);
+    App.renderizando = true;
+    try { if (P.atualizar) P.atualizar(new Set(), true); } finally { App.renderizando = false; }
     $$('[data-expr-pl]', raiz).forEach(mostrarConferenciaExpr);
     if (manterRolagem) window.scrollTo(0, y); else window.scrollTo(0, 0);
     document.title = (P.titulo ? (typeof P.titulo === 'function' ? P.titulo(App.param) : P.titulo) + ' — ' : '') + 'Supervisório MQTT';

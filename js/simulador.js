@@ -16,6 +16,8 @@
  *   { nome, tipo: 'entrada', topico, inicial, publicarInicial } → recebe número (ex.: saída de um controlador ou setpoint)
  *   { nome, tipo: 'alg',     expr, topico, ruido, periodo }    → valor = equação (usa os nomes dos outros modelos)
  *   { nome, tipo: 'din',     deriv, inicial, topico, ruido }   → dx/dt = equação (x = o próprio valor)
+ *   { nome, tipo: 'texto',   topico, texto }                   → publica uma mensagem fixa (ex.: o "debug" do nó)
+ *   sufixo: ' *C' em alg/din publica "24.92 *C" (como muitos nós ESP32 fazem; o supervisório lê o número do começo)
  * As equações usam a mesma linguagem das variáveis (expr.js), incluindo onda(período) e pulso(período, fração).
  */
 
@@ -39,6 +41,7 @@ function topicosDaPlanta(pl, ultimos = new Map()) {
     ((pl.simulacao && pl.simulacao.modelos) || []).forEach(m => {
         if (m.tipo === 'chave') { por(m.cmd, { sentido: 'assina', tipo: 'comando:chave', nome: m.nome }); por(m.estado, { sentido: 'publica', tipo: 'estado', nome: m.nome }); }
         else if (m.tipo === 'entrada') por(m.topico, { sentido: 'assina', tipo: 'entrada', nome: m.nome });
+        else if (m.tipo === 'texto') por(m.topico, { sentido: 'publica', tipo: 'texto', nome: m.nome });
         else por(m.topico, { sentido: 'publica', tipo: 'medida', nome: m.nome, unidade: m.un || '' });
     });
     pl.equipamentos.forEach(eq => { const tc = eq.termometria; if (tc && tc.ativo && tc.base) for (let c = 1; c <= tc.cabos; c++) for (let s = 1; s <= tc.sensores; s++) por(`${tc.base}/cabo${c}/s${s}`, { sentido: 'publica', tipo: 'termometria', nome: `Termometria ${eq.nome}: cabo ${c}, altura ${s}`, unidade: '°C', elemento: eq.nome }); });
@@ -140,13 +143,14 @@ function passoCampo(reg, dt) {
     for (const m of comp) {
         if (!m.topico || m.tipo === 'entrada') continue;
         if (m.periodo && reg.tick && reg.tick % Math.round(m.periodo / reg.periodoS)) continue;
+        if (m.tipo === 'texto') { reg.publicar(topicoCompleto(pl, m.topico), String(m.texto || ''), { retain: !!m.retido }); continue; }
         let v = S.get(m.nome);
         if (!Number.isFinite(v)) continue;
         if (m.ruido && v !== 0) v += ruidoGauss() * m.ruido;   // parado é zero (sem ruído)
         if (m.min != null) v = Math.max(m.min, v);
         if (m.max != null) v = Math.min(m.max, v);
         const casas = m.dec != null ? m.dec : 2;
-        const payload = m.json ? JSON.stringify({ valor: +v.toFixed(casas), un: m.un || '' }) : v.toFixed(casas);
+        const payload = m.json ? JSON.stringify({ valor: +v.toFixed(casas), un: m.un || '' }) : v.toFixed(casas) + (m.sufixo || '');
         reg.publicar(topicoCompleto(pl, m.topico), payload, { retain: !!m.retido });
     }
     reg.tick = (reg.tick || 0) + 1;

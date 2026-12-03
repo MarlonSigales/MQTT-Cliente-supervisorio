@@ -519,6 +519,24 @@ teste('Importar CSV de outro sistema: largo e longo, vírgula decimal, datas bra
     ok(pl.tags.some(x => x.nome === 'Umidade relativa' && x.tipo === 'umidade'), 'variável nova com tipo adivinhado');
     SUP.p.plantas = SUP.p.plantas.filter(x => x !== pl);
 });
+teste('Aula BME280: planta simples, número com unidade no texto ("24.92 *C"), equações e planta virtual', async () => {
+    const enc = x => new TextEncoder().encode(x);
+    igual([lerPayload(enc('24.92 *C')).v, lerPayload(enc('758.01 mmHg')).v, lerPayload(enc('49.96 %')).v, lerPayload(enc('22.07 m')).v], [24.92, 758.01, 49.96, 22.07]);
+    ok(Number.isNaN(lerPayload(enc('Dados enviados. Entrando em Light Sleep por 5 min.')).v), 'debug é texto');
+    const pl = MODELOS_PRONTOS.aula_bme280.montar(); pl.conexao.tipo = 'simulado'; garantirVariaveis(pl);
+    igual(pl.conexao.prefixo, 'sensor/bme280'); igual(pl.conexao.url, 'wss://10.0.0.100:9443');
+    igual(pl.tags.filter(t => t.origem === 'mqtt').map(t => topicoCompleto(pl, t.topico)), ['sensor/bme280/temperatura', 'sensor/bme280/umidade', 'sensor/bme280/pressao', 'sensor/bme280/altitude']);
+    SUP.p.plantas.push(pl); prepararPlanta(pl); conectarPlanta(pl);
+    const msgs = new Map(), esp = new ClienteLocal({}); esp.on('mensagem', (t, b) => msgs.set(t, new TextDecoder().decode(b))); esp.conectar();
+    await new Promise(r => setTimeout(r, 120)); await esp.assinar('sensor/#');
+    for (let i = 0; i < 3; i++) { cicloSimulacao(10); ciclo(); await new Promise(r => setTimeout(r, 30)); }
+    ok(/^\d+\.\d{2} \*C$/.test(msgs.get('sensor/bme280/temperatura')) && / mmHg$/.test(msgs.get('sensor/bme280/pressao')), 'publica como o nó: ' + msgs.get('sensor/bme280/temperatura'));
+    igual(msgs.get('sensor/bme280/debug'), 'Dados enviados. Entrando em Light Sleep por 5 min.');
+    const v = n => valorTag(pl.tags.find(t => t.variavel === n).id);
+    ok(v('temperatura') > 15 && v('umidade') > 30 && v('pressao') > 740, 'valores chegaram');
+    perto(v('pressao_hpa'), v('pressao') * 1.33322, 0.01, 'pressão em hPa'); ok(v('orvalho_ar') < v('temperatura'), 'ponto de orvalho');
+    esp.encerrar(); desconectarPlanta(pl.id, true); SUP.p.plantas = SUP.p.plantas.filter(x => x !== pl);
+});
 teste('Relatório: monta com os dados e escapa nomes', async () => {
     const pl = SUP.p.plantas[0];
     const d0 = new Date(); d0.setHours(0, 0, 0, 0); const t0 = d0.getTime() - 86400000;
