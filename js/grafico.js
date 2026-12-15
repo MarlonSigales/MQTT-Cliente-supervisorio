@@ -6,7 +6,8 @@
  *  - zoom em X: roda do mouse, botões, pinça na horizontal; zoom em Y: Shift + roda sobre a faixa, botões, pinça na vertical;
  *  - arrastar move (X e Y); modo "caixa" amplia a área desenhada; duplo clique ou "Ajustar" volta ao automático;
  *  - linha vertical com o valor de todas as séries no instante sob o cursor; legenda clicável (esconde/mostra);
- *  - limites de alarme da variável em linha tracejada (quando só há uma série na faixa).
+ *  - limites de alarme da variável em linha tracejada (quando só há uma série na faixa);
+ *  - a linha liga sempre as amostras; buraco bem maior que o intervalo normal da série sai tracejado; ponto sob o cursor em destaque.
  * Também traz desenharMini() para o histórico pequeno do balão ao passar o mouse.
  */
 
@@ -47,6 +48,22 @@ function buscaTempo(pts, t) {
     while (lo < hi) { const m = (lo + hi) >> 1; if (pts[m][0] < t) lo = m + 1; else hi = m; }
     if (lo > 0 && Math.abs(pts[lo - 1][0] - t) < Math.abs(pts[lo][0] - t)) lo--;
     return lo;
+}
+
+/** Buraco (ms) a partir do qual a série é tratada como sem dados: o maior entre o valor da página
+ *  (lacunaMs) e 6 × o intervalo típico (mediana) entre amostras, para sensores que publicam devagar. */
+function lacunaDaSerie(s) {
+    const n = s.pts.length;
+    if (s._lacN !== n) {
+        let med = 0;
+        if (n > 2) {
+            const passo = Math.max(1, Math.floor(n / 400)), dts = [];
+            for (let i = passo; i < n; i += passo) dts.push((s.pts[i][0] - s.pts[i - passo][0]) / passo);
+            dts.sort((a, b) => a - b); med = dts[dts.length >> 1] || 0;
+        }
+        s._lac = Math.max(s.lacunaMs || 0, med * 6) || Infinity; s._lacN = n;
+    }
+    return s._lac;
 }
 
 class Grafico {
@@ -147,20 +164,34 @@ class Grafico {
             // séries
             ctx.save(); ctx.beginPath(); ctx.rect(this.ml, fx.topo, W - this.ml - this.mr, fx.h); ctx.clip();
             for (const s of fx.series) {
+                // a linha liga sempre as amostras (interpolação linear ou degrau); só um buraco muito maior que o
+                // intervalo normal da própria série (falha de comunicação) sai tracejado e mais claro
+                const lac = lacunaDaSerie(s);
+                const i0 = Math.max(0, buscaTempo(s.pts, this.x0) - 1);
+                const buracos = [], vistos = [];
                 ctx.strokeStyle = s.cor; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.beginPath();
-                let i0 = Math.max(0, buscaTempo(s.pts, this.x0) - 1);
-                let primeiro = true, ant = null;
+                let ant = null;
                 for (let i = i0; i < s.pts.length; i++) {
                     const p = s.pts[i]; const x = X(p[0]), y = Y(p[1]);
-                    const lacuna = ant && s.lacunaMs && p[0] - ant[0] > s.lacunaMs;
-                    if (primeiro || lacuna) { ctx.moveTo(x, y); primeiro = false; }
+                    if (!ant) ctx.moveTo(x, y);
+                    else if (p[0] - ant[0] > lac) { buracos.push([X(ant[0]), Y(ant[1]), x, s.degrau ? Y(ant[1]) : y, y]); ctx.moveTo(x, y); }
                     else if (s.degrau) { ctx.lineTo(x, Y(ant[1])); ctx.lineTo(x, y); }
                     else ctx.lineTo(x, y);
+                    vistos.push([x, y]);
                     ant = p;
                     if (p[0] > this.x1) break;
                 }
                 ctx.stroke();
-                if (s.pts.length === 1) { ctx.fillStyle = s.cor; ctx.beginPath(); ctx.arc(X(s.pts[0][0]), Y(s.pts[0][1]), 4, 0, 7); ctx.fill(); }
+                if (buracos.length) {
+                    ctx.save(); ctx.setLineDash([4, 5]); ctx.globalAlpha = 0.55; ctx.lineWidth = 1.5; ctx.beginPath();
+                    buracos.forEach(([xa, ya, xb, yb, yc]) => { ctx.moveTo(xa, ya); ctx.lineTo(xb, yb); if (yb !== yc) ctx.lineTo(xb, yc); });
+                    ctx.stroke(); ctx.restore();
+                }
+                // amostras espaçadas na tela (sensor que publica a cada poucos minutos): marca cada ponto medido
+                const larg = W - this.ml - this.mr;
+                if (vistos.length === 1 || (vistos.length > 1 && vistos.length <= larg / 8)) {
+                    ctx.fillStyle = s.cor; vistos.forEach(([x, y]) => { ctx.beginPath(); ctx.arc(x, y, vistos.length === 1 ? 4 : 2.5, 0, 7); ctx.fill(); });
+                }
             }
             ctx.restore();
             ctx.strokeStyle = corSuave; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(this.ml + 0.5, fx.topo); ctx.lineTo(this.ml + 0.5, fx.topo + fx.h); ctx.lineTo(W - this.mr, fx.topo + fx.h + 0.5); ctx.stroke();
@@ -184,10 +215,14 @@ class Grafico {
         for (const fx of this.faixas) for (const s of fx.series) {
             const i = buscaTempo(s.pts, t); if (i < 0) continue;
             const p = s.pts[i];
-            if (Math.abs(p[0] - t) > Math.max((this.x1 - this.x0) / 40, (s.lacunaMs || 0))) continue;
+            if (Math.abs(p[0] - t) > Math.max((this.x1 - this.x0) / 40, lacunaDaSerie(s))) continue;
             linhas.push(`<div><i style="background:${s.cor}"></i>${esc(s.nome)} <b>${formatarNumero(p[1], s.dec != null ? s.dec : 2)}</b> ${esc(s.unidade || '')}</div>`);
-            ctx.fillStyle = s.cor; ctx.strokeStyle = getComputedStyle(this.raiz).getPropertyValue('--superficie').trim() || '#fff'; ctx.lineWidth = 2;
-            ctx.beginPath(); ctx.arc(this.X(p[0]), fx.Y(p[1]), 4, 0, 7); ctx.fill(); ctx.stroke();
+            // ponto medido sob o cursor em destaque (cor de contraste, contorno na cor da série)
+            const css = getComputedStyle(this.raiz);
+            ctx.fillStyle = css.getPropertyValue('--texto').trim() || '#1d2b2b'; ctx.strokeStyle = s.cor; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.arc(this.X(p[0]), fx.Y(p[1]), 5.5, 0, 7); ctx.fill(); ctx.stroke();
+            ctx.strokeStyle = css.getPropertyValue('--superficie').trim() || '#fff'; ctx.lineWidth = 1.5;
+            ctx.beginPath(); ctx.arc(this.X(p[0]), fx.Y(p[1]), 8, 0, 7); ctx.stroke();
         }
         this.dica.hidden = false;
         this.dica.innerHTML = `<div class="grafico-dica-t">${new Date(t).toLocaleString('pt-BR')}</div>${linhas.join('') || '<div>sem dados neste instante</div>'}`;
