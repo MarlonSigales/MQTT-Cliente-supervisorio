@@ -70,6 +70,7 @@ const SIMBOLOS = {
     area: { nome: 'Área (moldura)', grupo: 'Indicadores', w: 400, h: 260 },
     chave: { nome: 'Chave liga/desliga', grupo: 'Comandos', w: 110, h: 38, comando: true },
     setpoint: { nome: 'Setpoint', grupo: 'Comandos', w: 150, h: 42, comando: true },
+    slider: { nome: 'Slider (variável interna)', grupo: 'Comandos', w: 260, h: 64, slider: true },
     tubo: { nome: 'Tubo / duto / fluxo', grupo: 'Ligações', w: 0, h: 0 }
 };
 const GRUPOS_SIMBOLOS = ['Recebimento', 'Beneficiamento', 'Secagem', 'Transporte', 'Armazenagem', 'Frio', 'Utilidades', 'Sensores', 'Indicadores', 'Comandos', 'Ligações'];
@@ -125,6 +126,16 @@ function svgElemento(pl, el, editando) {
             <text class="valor-nome" x="8" y="15">${esc(rot || (tg ? tg.nome : 'escolha a variável'))}</text>
             <text class="valor-num" x="${w - 8}" y="${h - 12}" text-anchor="end" data-v="${el.tag || ''}">—</text>
             <rect class="valor-barra-fundo" x="8" y="${h - 7}" width="${w - 16}" height="3"/><rect class="valor-barra" data-barra="${el.tag || ''}" x="8" y="${h - 7}" width="0" height="3"/>`;
+    } else if (el.s === 'slider') {
+        const tg = SUP.tag(el.tag), x0 = 16, x1 = w - 16, yb = h - 18;
+        corpo = `<rect class="slider-caixa" x="0" y="0" width="${w}" height="${h}" rx="8"/>
+            <text class="valor-nome" x="10" y="18">${esc(rot || (tg ? tg.nome : 'escolha a variável'))}</text>
+            <text class="valor-num slider-num" x="${w - 10}" y="18" text-anchor="end" data-v="${el.tag || ''}">—</text>
+            <g class="slider-trilho" data-slider="${el.tag || ''}" data-x0="${x0}" data-x1="${x1}">
+                <rect class="slider-fundo" x="${x0}" y="${yb - 3}" width="${x1 - x0}" height="6" rx="3"/>
+                <rect class="slider-cheio" x="${x0}" y="${yb - 3}" width="0" height="6" rx="3"/>
+                <circle class="slider-botao" cx="${x0}" cy="${yb}" r="9"/></g>
+            <text class="slider-lim" x="${x0}" y="${h - 2}">${tg ? formatarNumero(tg.faixa[0], tg.dec) : ''}</text><text class="slider-lim" x="${x1}" y="${h - 2}" text-anchor="end">${tg ? formatarNumero(tg.faixa[1], tg.dec) : ''}</text>`;
     } else if (S.instrumento) {
         corpo = svgInstrumento(w, h, S.instrumento, el.codigo, el.numero) + (el.tag ? `<text class="sensor-valor" x="${w / 2}" y="${h + 14}" text-anchor="middle" data-v="${el.tag}">—</text>` : '');
     } else if (S.sensor) {
@@ -199,6 +210,11 @@ function atualizarSinotico(raiz, pl) {
         const [a, b] = tg.faixa || [0, 100], fundo = n.previousElementSibling, W = +fundo.getAttribute('width');
         n.setAttribute('width', Math.max(0, Math.min(1, (v - a) / ((b - a) || 1))) * W);
     });
+    raiz.querySelectorAll('[data-slider]').forEach(n => {
+        if (n.classList.contains('arrastando')) return;
+        const tg = SUP.tag(n.getAttribute('data-slider')), v = tg ? valorTag(tg.id) : null;
+        posicionarSlider(n, tg, v);
+    });
     raiz.querySelectorAll('[data-nivel]').forEach(n => {
         const id = n.getAttribute('data-nivel'), tg = SUP.tag(id), v = valorTag(id), g = n.closest('.sin-el');
         const el = pl.sinotico.elementos.find(e => e.id === g.dataset.id); if (!el || !tg) return;
@@ -227,6 +243,43 @@ function atualizarSinotico(raiz, pl) {
         if (t && cm.tipo === 'chave') t.textContent = `${cm.nome}: ${ligado === 1 ? 'LIGADO' : ligado === 0 ? 'DESLIGADO' : '?'}`;
         if (t && cm.tipo === 'setpoint') { const v = cm.tagEstado ? valorTag(cm.tagEstado) : cm.ultimo && cm.ultimo.valor; t.textContent = `${cm.nome}: ${v != null && v !== '' ? formatarNumero(+v, 1) : '—'} ${cm.unidade || ''}`; }
     });
+}
+/** Coloca o botão e o preenchimento do slider no valor v (dentro da faixa da variável). */
+function posicionarSlider(n, tg, v) {
+    const x0 = +n.dataset.x0, x1 = +n.dataset.x1, [a, b] = tg ? tg.faixa : [0, 100];
+    const f = v == null || !Number.isFinite(v) ? 0 : Math.max(0, Math.min(1, (v - a) / ((b - a) || 1))), x = x0 + f * (x1 - x0);
+    n.querySelector('.slider-botao').setAttribute('cx', x); n.querySelector('.slider-cheio').setAttribute('width', x - x0);
+}
+/** Valor do slider no ponto x (unidades do desenho), arredondado ao passo e preso à faixa. */
+function valorSliderEm(n, tg, x, passo) {
+    const x0 = +n.dataset.x0, x1 = +n.dataset.x1, [a, b] = tg.faixa, f = Math.max(0, Math.min(1, (x - x0) / ((x1 - x0) || 1)));
+    let v = a + f * (b - a); const p = num(passo, 0) > 0 ? num(passo, 1) : Math.pow(10, -(tg.dec ?? 1));
+    v = Math.round((v - a) / p) * p + a; return Math.max(Math.min(a, b), Math.min(Math.max(a, b), +v.toFixed(6)));
+}
+/** Arrastar o slider na operação: mostra o valor enquanto arrasta e grava a variável ao soltar. */
+async function arrastarSlider(svg, pl, el, e) {
+    const tg = SUP.tag(el.tag); if (!tg) { avisar('Escolha a variável do slider no editor do sinótico.', 'erro'); return; }
+    if (tg.origem !== 'manual') { avisar(`"${tg.nome}" não é uma variável digitada: o slider só ajusta variáveis internas (origem "Digitada").`, 'erro', 6000); return; }
+    const g = svg.querySelector(`.sin-el[data-id="${el.id}"]`), n = g && g.querySelector('[data-slider]'), txt = g && g.querySelector('.slider-num');
+    if (!n) return;
+    const local = ev => { const p = pontoSvg(svg, ev); const m = /translate\(([-\d.]+) ([-\d.]+)\)/.exec(g.getAttribute('transform')) || [0, 0, 0]; return p.x - +m[1]; };
+    let v = valorSliderEm(n, tg, local(e), el.passo);
+    const mostrar = () => { posicionarSlider(n, tg, v); if (txt) txt.textContent = `${formatarNumero(v, tg.dec)}${tg.unidade ? ' ' + tg.unidade : ''}`; };
+    n.classList.add('arrastando'); mostrar();
+    svg.setPointerCapture(e.pointerId);
+    const mover = ev => { v = valorSliderEm(n, tg, local(ev), el.passo); mostrar(); };
+    const fim = async () => {
+        svg.removeEventListener('pointermove', mover);
+        const antes = valorTag(tg.id);
+        if (v !== antes && typeof exigirPerfil === 'function' && !(await exigirPerfil(el.perfil || 'operador', tg.nome))) { n.classList.remove('arrastando'); atualizarSinotico(svg, pl); return; }
+        n.classList.remove('arrastando');
+        if (v === antes) return;
+        tg.valorManual = v; definirValor(pl, tg, v);
+        logar('comando', `${tg.nome}: ajustado no sinótico para ${formatarNumero(v, tg.dec)}${tg.unidade ? ' ' + tg.unidade : ''} (antes ${antes == null ? '—' : formatarNumero(antes, tg.dec)})`, pl.nome);
+        SUP.alterado('tag'); atualizarSinotico(svg, pl);
+    };
+    svg.addEventListener('pointermove', mover);
+    svg.addEventListener('pointerup', fim, { once: true });
 }
 /** Estado do comando: pela variável de estado (retorno do campo) ou pelo último comando enviado. */
 function estadoComando(pl, cm) {
@@ -290,6 +343,7 @@ function sinEventos(svg) {
         const p = pontoSvg(svg, e);
         if (!SinEd.editando) {
             const elc = alvo && pl.sinotico.elementos.find(x => x.id === alvo.dataset.id);
+            if (elc && elc.s === 'slider') { e.preventDefault(); arrastarSlider(svg, pl, elc, e); return; }
             if (elc && elc.cmd && SIMBOLOS[elc.s] && SIMBOLOS[elc.s].comando) { acionarComandoTela(pl, elc.cmd); return; }
             if (elc && elc.eq && !e.target.closest('[data-tag]')) { abrirFaceplate(pl, elc.eq); return; }
             // arrastar o fundo rola a área
@@ -528,6 +582,7 @@ function sinAcao(acao) {
     sinGuardarDesfazer();
     if (acao === 'excluir') { pl.sinotico.elementos = pl.sinotico.elementos.filter(x => x !== el); SinEd.sel = null; limparLigacoes(pl); }
     if (acao === 'caminho-auto' && el.s === 'tubo') el.meio = [];
+    if (acao === 'slider-nova') { sinGuardarDesfazer(); el.rotulo = ''; novaVariavelSlider(pl, el); SUP.alterado('tag'); SUP.alterado('sinotico'); sinRedesenhar(); return; }
     if (acao === 'duplicar') { const c = clonar(el); c.id = uid('el'); if (c.pts) c.pts = c.pts.map(p => [p[0] + 20, p[1] + 20]); else { c.x += 20; c.y += 20; } pl.sinotico.elementos.push(c); SinEd.sel = c.id; }
     if (acao === 'girar' && el.s !== 'tubo') el.rot = ((el.rot || 0) + 90) % 360;
     if (acao === 'frente') { pl.sinotico.elementos = pl.sinotico.elementos.filter(x => x !== el).concat([el]); }
@@ -556,6 +611,15 @@ function htmlPropriedades(pl) {
     }
     if (S.sensor && !S.equip) h += `<label>Elemento do sensor <small>(obrigatório; o tópico é área/elemento/sensor)</small><select data-sinp="eqSensor">${pl.equipamentos.map(e => `<option value="${e.id}"${e.id === el.eq ? ' selected' : ''}>${esc(e.nome)}</option>`).join('')}${el.eq ? '' : '<option value="" selected>— escolha —</option>'}</select></label>`;
     if (S.valor || S.sensor || S.instrumento || S.entrada) h += `<label>Variável <select data-sinp="tag">${optsTag(el.tag)}</select></label>`;
+    if (S.slider) {
+        const tg = SUP.tag(el.tag);
+        h += `<label>Variável interna <small>(digitada; o slider muda o valor dela)</small><select data-sinp="tag">${optsTag(el.tag, t => t.origem === 'manual')}</select></label>
+            ${tg ? `<p class="nota">Nas equações e regras: <code>${esc(tg.variavel)}</code></p>
+            <div class="grade-mini"><label>Mínimo <input type="number" step="any" value="${tg.faixa[0]}" data-sinp="min"></label><label>Máximo <input type="number" step="any" value="${tg.faixa[1]}" data-sinp="max"></label></div>
+            <div class="grade-mini"><label>Passo <input type="number" step="any" min="0" value="${el.passo ?? ''}" placeholder="${Math.pow(10, -(tg.dec ?? 1))}" data-sinp="passo"></label><label>Unidade <input type="text" value="${escAttr(tg.unidade)}" data-sinp="unidade"></label></div>
+            <label>Quem pode ajustar <select data-sinp="perfil">${[['operador', 'operador'], ['tecnico', 'técnico'], ['engenheiro', 'engenheiro']].map(([k, n]) => `<option value="${k}"${(el.perfil || 'operador') === k ? ' selected' : ''}>${n} ou acima</option>`).join('')}</select></label>` : ''}
+            <div class="botoes"><button type="button" class="btn btn-secondary btn-sm" data-sin="slider-nova">+ Nova variável interna</button></div>`;
+    }
     if (S.instrumento) h += `<div class="grade-mini"><label>Letras (ISA 5.1) <input type="text" value="${escAttr(el.codigo || '')}" data-sinp="codigo" maxlength="5" spellcheck="false"></label><label>Número <input type="text" value="${escAttr(el.numero || '')}" data-sinp="numero" maxlength="8"></label></div>
         <small>1ª letra: T temperatura, P pressão, F vazão, L nível, W peso, M umidade, A análise, S velocidade, V vibração, J potência, E tensão, I corrente, Z posição. Seguintes: T transmissor, I indicador, C controlador, S chave, A alarme, V válvula.</small>`;
     if (S.n && !(S.kit && S.kit.fixoN)) h += `<label>Número de saídas <input type="number" min="2" max="16" value="${nSaidas(el, S)}" data-sinp="n"></label>`;
@@ -583,7 +647,17 @@ function sinMudarPropriedade(campo, valor) {
     else if (campo === 'n') { el.n = Math.max(2, Math.min(16, num(valor, 2) | 0)); ajustarSaidasComando(pl, el); const r = limparLigacoes(pl); if (r) avisar(`${r} ligação(ões) removida(s): a saída não existe mais.`, 'erro', 5000); }
     else if (campo === 'seta') el.seta = !!valor;
     else if (campo === 'eqSensor') { const eq = pl.equipamentos.find(x => x.id === valor); if (eq) { prenderSensor(pl, el, eq); ligarSensorAoElemento(pl, el, eq.id); } }
-    else if (campo === 'rotulo') { const antigo = el.rotulo; el.rotulo = valor; renomearPeloRotulo(pl, el, antigo, valor); }
+    else if (campo === 'rotulo') { const antigo = el.rotulo; el.rotulo = valor; renomearPeloRotulo(pl, el, antigo, valor); if (el.s === 'slider') { const tg = SUP.tag(el.tag); if (tg && tg.id === el.tagCriada && valor) {
+            // o nome nas equações acompanha o rótulo enquanto nenhuma equação, regra ou alarme usar o nome antigo
+            const re = new RegExp('\\b' + tg.variavel + '\\b'), usado = [...pl.tags.map(t => t.expr), ...pl.publicacoes.flatMap(x => [x.condicao, x.expr]), ...pl.alarmesExtra.map(a => a.expr), JSON.stringify(pl.controladores)].some(x => re.test(String(x || '')));
+            tg.nome = valor; if (!usado) tg.variavel = ''; garantirVariaveis(pl); SUP.alterado('tag');
+        } } }
+    else if (campo === 'min' || campo === 'max' || campo === 'unidade') {
+        const tg = SUP.tag(el.tag); if (!tg) return;
+        if (campo === 'unidade') tg.unidade = valor; else tg.faixa[campo === 'min' ? 0 : 1] = num(valor, tg.faixa[campo === 'min' ? 0 : 1]);
+        SUP.alterado('tag');
+    }
+    else if (campo === 'passo') el.passo = valor === '' ? null : Math.abs(num(valor, 0)) || null;
     else el[campo] = valor;
     if (campo === 'eq' && valor && SIMBOLOS[el.s].equip && !lista(el.tags).length) el.tags = pl.tags.filter(t => t.equipId === valor).slice(0, 3).map(t => t.id);
     SUP.alterado('sinotico'); sinRedesenhar();
@@ -692,7 +766,16 @@ function baseTopico(nome) { return String(nome || '').normalize('NFD').replace(/
  * Cria o que o símbolo precisa (equipamento, variáveis com tópico base e unidade, comandos, horímetro, potência) e liga
  * ao elemento. Devolve um texto curto do que foi criado (ou '' se nada).
  */
+/** Variável interna (digitada) para o slider: nome do rótulo ou "Ajuste N", faixa 0 a 100. */
+function novaVariavelSlider(pl, el) {
+    const n = pl.tags.filter(t => /^Ajuste \d+$/.test(t.nome)).length + 1;
+    const t = criarTag({ nome: el.rotulo || `Ajuste ${n}`, tipo: 'percentual', origem: 'manual', valorManual: 50, unidade: '%', faixa: [0, 100], dec: 0 });
+    pl.tags.push(t); garantirVariaveis(pl); el.tag = t.id; el.tagCriada = t.id;
+    if (!el.rotulo) el.rotulo = t.nome;
+    return t;
+}
 function aplicarKitSimbolo(pl, el, S) {
+    if (S.slider) { if (!el.tag) { novaVariavelSlider(pl, el); avisar('Slider criado com uma variável interna (digitada). Ajuste mínimo, máximo e passo nas propriedades.', 'ok', 5000); } return 0; }
     const novasTags = [], novosCmds = [];
     const contar = filtro => pl.sinotico.elementos.filter(x => SIMBOLOS[x.s] && filtro(SIMBOLOS[x.s], x)).length + 1;
     // sensores avulsos: uma variável do tipo do sensor

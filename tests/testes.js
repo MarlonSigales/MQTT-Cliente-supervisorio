@@ -794,3 +794,17 @@ teste('Equações: conectores lógicos em português e inglês, com parênteses'
     const f = x => compilar(x).f(n => amb[n]);
     igual([f('umidade > 80 e temperatura > 25'), f('umidade > 80 ou temperatura > 25'), f('nao (umidade > 80)'), f('umidade > 80 and (temperatura > 25 or temperatura - orvalho_ar < 4)'), f('not (temperatura > 30)')], [0, 1, 0, 1, 1]);
 });
+
+teste('Sinótico: slider cria variável interna, ajusta na faixa com passo e o nome segue o rótulo', async () => {
+    const pl = plantaEmBranco('Slider'); SUP.p.plantas.push(pl); SinEd.pl = pl;
+    const el = { id: 'el_sl', s: 'slider', x: 10, y: 10, w: 260, h: 64, rot: 0, rotulo: '', tags: [] };
+    aplicarKitSimbolo(pl, el, SIMBOLOS.slider); pl.sinotico.elementos.push(el);
+    const tg = SUP.tag(el.tag);
+    ok(tg && tg.origem === 'manual' && el.tagCriada === tg.id, 'variável digitada criada');
+    SinEd.sel = el.id; sinMudarPropriedade('rotulo', 'Setpoint de umidade');
+    igual([tg.nome, tg.variavel], ['Setpoint de umidade', 'setpoint_umidade']);
+    sinMudarPropriedade('min', '40'); sinMudarPropriedade('max', '90'); sinMudarPropriedade('passo', '5');
+    const n = document.createElement('div'); n.dataset.x0 = 16; n.dataset.x1 = 244;
+    igual([valorSliderEm(n, tg, 16, el.passo), valorSliderEm(n, tg, 130, el.passo), valorSliderEm(n, tg, 400, el.passo), valorSliderEm(n, tg, 150, el.passo)], [40, 65, 90, 70]);
+    SUP.p.plantas = SUP.p.plantas.filter(x => x !== pl);
+});

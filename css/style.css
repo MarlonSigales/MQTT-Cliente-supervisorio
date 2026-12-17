@@ -642,3 +642,12 @@ body[data-pagina="psicrometria"] .psi-area canvas { cursor: crosshair; }
 .montar-cond select, .montar-cond input { padding: 0.3rem 0.45rem; width: auto; max-width: 100%; flex: 0 1 auto; }
 .montar-cond .mc-a { max-width: 22rem; }
 .montar-cond .mc-b { width: 11rem; }
+
+/* slider do sinótico (variável interna) */
+.sin-slider .slider-caixa { fill: var(--superficie, #fff); stroke: var(--borda, #cfdcd8); stroke-width: 1.5; }
+.sin-slider .slider-fundo { fill: #dbe5e2; }
+.sin-slider .slider-cheio { fill: var(--primaria, #0b4f55); }
+.sin-slider .slider-botao { fill: #fff; stroke: var(--primaria, #0b4f55); stroke-width: 3; }
+.sin-slider .slider-lim { font-size: 10px; fill: var(--suave, #5f6f6d); }
+.sin-svg:not(.editando) .sin-slider { cursor: ew-resize; }
+.sin-slider [data-slider].arrastando .slider-botao { fill: var(--primaria, #0b4f55); }
