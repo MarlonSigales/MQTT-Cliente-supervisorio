@@ -13,8 +13,10 @@ Feito para unidades de pós-colheita e armazenagem, laboratórios e pequenas ind
   peso, volume, nível, velocidade, aceleração, potência (equação do usuário, ex. `pot_tri(tensao, corrente, fp)`), energia
   (integral da potência), corrente, tensão, fator de potência e equações livres.
 - **Passar o mouse** mostra o histórico da última hora; **gráficos** com zoom em X e Y, caixa, pinça no celular, CSV e PNG.
+- **Carta psicrométrica**: ponto atual, ponto objetivo (variáveis da planta, marcado com clique) e rastro do histórico
+  colorido pelo tempo (hora, 12 h, dia, semana, mês, ano ou um dia escolhido); bulbo úmido, orvalho, entalpia e volume.
 - **Alarmes e avisos** (ISA-18.2): prioridades, atraso, histerese, reconhecimento, supressão, taxa por 10 min.
-- **Controle**: chaves, setpoints, publicações por equação e controladores discretos (PID, liga/desliga, C(z), espaço de estados,
+- **Controle**: chaves, setpoints, regras que conferem variáveis e publicam em tópicos (cada uma vira variável) e controladores discretos (PID, liga/desliga, C(z), espaço de estados,
   realimentação de estados com observador) com ganhos carregados de arquivo .m/.json, colados ou recebidos por MQTT, e
   sintonia pelo degrau no histórico.
 - **Horímetros**: desligado, ligado em vazio e trabalhando; partidas, utilização e energia gasta em vazio.

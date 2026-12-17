@@ -144,7 +144,7 @@ function criarPlanta(nome = 'Nova planta') {
             lembrarSenha: true,
             lwt: true                                      // avisa o broker quando o supervisório cai (Last Will)
         },
-        areas: [], equipamentos: [], tags: [], comandos: [], publicacoes: [], controladores: [], alarmesExtra: [],
+        areas: [], equipamentos: [], tags: [], comandos: [], publicacoes: [], controladores: [], alarmesExtra: [], cartasPsicro: [],
         sinotico: { largura: 1600, altura: 900, grade: 10, elementos: [] },
         simulacao: null
     };
@@ -195,6 +195,13 @@ function criarPublicacao(p = {}) {
         mensagem: '',           // mensagem fixa (valorTipo texto), ex.: ON, 1, {"cmd":"liga"}
         mensagemFalso: '' }, p);   // a variável da regra tem id "rg_" + id da regra (criada em garantirVariaveis)   // (borda) mensagem publicada quando a condição volta a ser falsa; vazio = nada
 }
+/** Carta psicrométrica: variáveis de temperatura de bulbo seco, umidade relativa e (opcional) pressão; o ponto
+ *  objetivo são duas variáveis digitadas (ids fixos ps_<id>_t e ps_<id>_ur), criadas em garantirVariaveis. */
+function criarCartaPsicro(p = {}) {
+    return Object.assign({ id: uid('ps'), nome: 'Ar', tT: '', tUR: '', tP: '', pressaoKPa: 101.325, tMin: 0, tMax: 45, wMax: 30 }, p);
+}
+function idsObjetivoPsicro(c) { return { t: `ps_${c.id}_t`, ur: `ps_${c.id}_ur` }; }
+
 function criarControlador(p = {}) {
     return Object.assign({
         id: uid('ct'), nome: 'Controlador', tipo: 'pid',               // pid | tf | ss | obs | onoff
@@ -248,6 +255,7 @@ function normalizarPlanta(d) {
     });
     pl.comandos = lista(d.comandos).filter(c => c && c.id).map(c => criarComando(c));
     pl.publicacoes = lista(d.publicacoes).filter(c => c && c.id).map(c => criarPublicacao(c));
+    pl.cartasPsicro = lista(d.cartasPsicro).filter(c => c && c.id).map(c => criarCartaPsicro(c));
     pl.controladores = lista(d.controladores).filter(c => c && c.id).map(c => {
         const n = criarControlador(c);
         n.params = Object.assign(criarControlador().params, c.params || {});
@@ -317,8 +325,20 @@ function garantirVariaveisDeRegras(pl) {
         t.nome = pb.nome; t.topico = pb.topico;
     });
 }
+function garantirVariaveisPsicro(pl) {
+    const ids = new Set(); (pl.cartasPsicro || []).forEach(c => { const o = idsObjetivoPsicro(c); ids.add(o.t); ids.add(o.ur); });
+    pl.tags = pl.tags.filter(t => !/^ps_.+_(t|ur)$/.test(t.id) || ids.has(t.id));   // carta excluída: somem as variáveis do objetivo
+    (pl.cartasPsicro || []).forEach(c => {
+        const o = idsObjetivoPsicro(c);
+        let a = pl.tags.find(x => x.id === o.t), b = pl.tags.find(x => x.id === o.ur);
+        if (!a) { a = criarTag({ id: o.t, nome: `${c.nome} — temperatura objetivo`, tipo: 'temperatura', origem: 'manual', valorManual: 25 }); pl.tags.push(a); }
+        if (!b) { b = criarTag({ id: o.ur, nome: `${c.nome} — umidade objetivo`, tipo: 'umidade', origem: 'manual', valorManual: 60 }); pl.tags.push(b); }
+        a.nome = `${c.nome} — temperatura objetivo`; b.nome = `${c.nome} — umidade objetivo`;
+    });
+}
 function garantirVariaveis(pl) {
     if (pl.publicacoes) garantirVariaveisDeRegras(pl);
+    if (pl.cartasPsicro) garantirVariaveisPsicro(pl);
     const usadas = new Set();
     pl.tags.forEach(t => { t.variavel = variavelUnica(t.variavel || t.nome, usadas); });
 }

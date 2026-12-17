@@ -765,3 +765,14 @@ teste('Regras: disparo na borda (ON ao ficar verdadeira, OFF ao voltar) e por pe
         ok(!pl.tags.some(x => x.id === vr.id) && pl.tags.some(x => x.id === vq.id), 'regra excluída leva a variável junto');
     } finally { window.publicar = orig; }
 });
+
+teste('Carta psicrométrica: propriedades do ar (25 °C, 50 %, nível do mar) e variáveis do objetivo', async () => {
+    const e = psi.estado(25, 50, 101.325);
+    ok(Math.abs(e.Wg - 9.88) < 0.1, `W ${e.Wg}`); ok(Math.abs(e.h - 50.3) < 0.5, `h ${e.h}`);
+    ok(Math.abs(e.Tbu - 17.9) < 0.3, `Tbu ${e.Tbu}`); ok(Math.abs(e.Td - 13.9) < 0.2, `Td ${e.Td}`); ok(Math.abs(e.v - 0.858) < 0.005, `v ${e.v}`);
+    ok(Math.abs(psi.URdeW(25, e.W, 101.325) - 50) < 1e-6, 'UR de volta');
+    igual([pressaoKPa({ unidade: 'mmHg' }, 758.01).toFixed(2), pressaoKPa({ unidade: 'hPa' }, 1013.25).toFixed(3)], ['101.06', '101.325']);
+    const pl = plantaEmBranco('Psi'); pl.cartasPsicro.push(criarCartaPsicro({ id: 'x1', nome: 'Ar' })); garantirVariaveis(pl);
+    igual(pl.tags.filter(t => t.id.startsWith('ps_')).map(t => [t.origem, t.variavel]), [['manual', 'ar_temperatura_objetivo'], ['manual', 'ar_umidade_objetivo']]);
+    pl.cartasPsicro = []; garantirVariaveis(pl); igual(pl.tags.filter(t => t.id.startsWith('ps_')).length, 0);
+});

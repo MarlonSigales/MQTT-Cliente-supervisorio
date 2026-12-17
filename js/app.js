@@ -8,7 +8,7 @@
 
 'use strict';
 
-const App = { rota: 'inicio', param: '', pagina: null, versao: '20261217b' };
+const App = { rota: 'inicio', param: '', pagina: null, versao: '20261217c' };
 const PAGINAS = {};        // nome → { titulo, render(param) → html, montar?(raiz, param), atualizar?(sujos, forcar) }
 const ACOES = {};          // data-acao → função(botão, evento)
 
@@ -101,6 +101,7 @@ function alvoRef(ref) {
     else if (tipo === 'pl') obj = SUP.planta(id);
     else if (tipo === 'cmd') obj = busca('comandos');
     else if (tipo === 'pub') obj = busca('publicacoes');
+    else if (tipo === 'psi') obj = busca('cartasPsicro');
     else if (tipo === 'ctl') obj = busca('controladores');
     else if (tipo === 'ax') obj = busca('alarmesExtra');
     else if (tipo === 'area') obj = busca('areas');
@@ -204,7 +205,7 @@ document.addEventListener('scroll', esconderBalaoTag, { passive: true });
 function itensMenu() {
     const itens = [['inicio', 'Visão geral', 'inicio']];
     SUP.p.plantas.forEach(pl => itens.push(['planta/' + pl.id, pl.nome, 'planta', pl.id]));
-    itens.push(['sinotico', 'Sinótico', 'sinotico'], ['graficos', 'Gráficos', 'graficos'], ['alarmes', 'Alarmes e avisos', 'alarmes'],
+    itens.push(['sinotico', 'Sinótico', 'sinotico'], ['graficos', 'Gráficos', 'graficos'], ['psicrometria', 'Carta psicrométrica', 'umidade'], ['alarmes', 'Alarmes e avisos', 'alarmes'],
         ...(typeof termoEquipamentos === 'function' && SUP.p.plantas.some(pl => termoEquipamentos(pl).length) ? [['termometria', 'Termometria', 'temperatura']] : []),
         ...(typeof lotesAtivo === 'function' && SUP.p.plantas.some(lotesAtivo) ? [['lotes', 'Lotes de secagem', 'umidade_grao']] : []),
         ['logs', 'Logs e MQTT', 'logs'],

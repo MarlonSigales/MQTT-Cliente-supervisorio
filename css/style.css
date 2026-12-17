@@ -609,3 +609,18 @@ body.sin-desenhando .sin-svg.editando .sin-el:not(.sin-tubo) { cursor: crosshair
 .srv-novo { margin-top: 0.6rem; }
 .srv-check { display: flex; align-items: center; gap: 0.45rem; font-weight: 600; }
 .srv-check input { width: auto; margin: 0; }
+
+/* carta psicrométrica */
+.psi-barra { align-items: center; }
+.psi-barra label { display: inline-flex; gap: 0.4rem; align-items: center; font-size: 0.9rem; }
+.psi-area { position: relative; }
+.psi-area canvas { width: 100%; display: block; border-radius: 8px; touch-action: manipulation; }
+body[data-pagina="psicrometria"] .psi-area canvas { cursor: crosshair; }
+.psi-legenda { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; font-size: 0.8rem; color: var(--suave); margin-top: 0.5rem; }
+.psi-escala { display: inline-block; width: 140px; height: 10px; border-radius: 5px; }
+.psi-marca { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-left: 0.8rem; }
+.psi-marca-atual { background: #c2410c; box-shadow: 0 0 0 2px #fff, 0 0 0 3px #c2410c; }
+.psi-marca-obj { border: 2.5px solid #1f6fd1; }
+.psi-faixa { display: flex; gap: 0.4rem; align-items: center; }
+.psi-faixa input { width: 5.5rem; }
+.psi-tabela th { font-weight: 500; }

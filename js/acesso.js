@@ -22,7 +22,8 @@ const ACOES_PERFIL = {
     comando: 'tecnico', conectar: 'tecnico', desconectar: 'tecnico', 'conectar-todas': 'tecnico', 'pedir-status': 'tecnico',
     'sin-editar': 'engenheiro', 'cfg-excluir': 'engenheiro', 'excluir-eq': 'engenheiro', 'usar-modelo': 'engenheiro', 'planta-branco': 'engenheiro',
     'abrir-arquivo': 'engenheiro', 'renomear-eq': 'engenheiro', 'limpar-conexao': 'engenheiro', 'gemeo-papel': 'engenheiro', 'nuvem-abrir-config': 'engenheiro',
-    'hist-apagar': 'engenheiro', 'lote-iniciar': 'tecnico', 'lote-encerrar': 'tecnico', 'termo-config': 'engenheiro', 'importar-csv': 'engenheiro'
+    'hist-apagar': 'engenheiro', 'lote-iniciar': 'tecnico', 'lote-encerrar': 'tecnico', 'termo-config': 'engenheiro', 'importar-csv': 'engenheiro',
+    'psi-add': 'engenheiro', 'psi-del': 'engenheiro', 'psi-marcar': 'tecnico'
 };
 /** Telas que só abrem a partir de um perfil. */
 const PAGINAS_PERFIL = { configurar: 'engenheiro', controle: 'engenheiro', nuvem: 'engenheiro', servidor: 'engenheiro' };
