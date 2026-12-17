@@ -70,7 +70,7 @@ const SIMBOLOS = {
     area: { nome: 'Área (moldura)', grupo: 'Indicadores', w: 400, h: 260 },
     chave: { nome: 'Chave liga/desliga', grupo: 'Comandos', w: 110, h: 38, comando: true },
     setpoint: { nome: 'Setpoint', grupo: 'Comandos', w: 150, h: 42, comando: true },
-    slider: { nome: 'Slider (variável interna)', grupo: 'Comandos', w: 260, h: 64, slider: true },
+    slider: { nome: 'Slider (variável interna)', grupo: 'Comandos e botões', w: 260, h: 64, slider: true },
     tubo: { nome: 'Tubo / duto / fluxo', grupo: 'Ligações', w: 0, h: 0 }
 };
 const GRUPOS_SIMBOLOS = ['Recebimento', 'Beneficiamento', 'Secagem', 'Transporte', 'Armazenagem', 'Frio', 'Utilidades', 'Sensores', 'Indicadores', 'Comandos', 'Ligações'];
@@ -78,6 +78,7 @@ const GRUPOS_SIMBOLOS = ['Recebimento', 'Beneficiamento', 'Secagem', 'Transporte
 function miniSimbolo(s) {
     const S = SIMBOLOS[s];
     if (s === 'tubo') return `<svg viewBox="0 0 60 40" class="sin-mini"><path class="tubo-linha" d="M4 30 H30 V10 H56" fill="none"/></svg>`;
+    if (s === 'slider') return `<svg viewBox="0 0 60 40" class="sin-mini sin-slider"><rect x="6" y="18" width="48" height="5" rx="2.5" fill="#dbe5e2"/><rect x="6" y="18" width="30" height="5" rx="2.5" fill="#0b4f55"/><circle cx="36" cy="20.5" r="6" fill="#fff" stroke="#0b4f55" stroke-width="2.5"/></svg>`;
     if (S.instrumento) return `<svg viewBox="-2 -2 ${S.w + 4} ${S.h + 4}" class="sin-mini">${svgInstrumento(S.w, S.h, S.instrumento, 'TT', '101')}</svg>`;
     if (S.sensor && !S.svg) return `<svg viewBox="-2 -2 ${S.w + 4} ${S.h + 4}" class="sin-mini"><circle class="bolha" cx="${S.w / 2}" cy="${S.h / 2}" r="${S.w / 2 - 2}"/><text class="sensor-sigla" x="${S.w / 2}" y="${S.h / 2 + 4}" text-anchor="middle">${S.sigla || 'XT'}</text></svg>`;
     if (!S.svg) return `<svg viewBox="0 0 60 40" class="sin-mini"><rect class="corpo" x="6" y="10" width="48" height="20" rx="4"/><text x="30" y="24" text-anchor="middle" font-size="10">${s === 'texto' ? 'Abc' : s === 'area' ? '▭' : s === 'chave' ? 'I/O' : s === 'setpoint' ? 'SP' : '12,3'}</text></svg>`;
@@ -631,7 +632,7 @@ function htmlPropriedades(pl) {
             <div class="botoes"><button type="button" class="btn btn-secondary btn-sm" data-sin="caminho-auto">Refazer o caminho automático</button></div>`;
     } else if (el.s === 'tubo') h += `<p class="aviso-inline">Linha solta (desenho antigo): não está presa a portas.</p><label>Tipo de linha <select data-sinp="estilo">${Object.entries(ESTILOS_TUBO).map(([k, n]) => `<option value="${k}"${(el.estilo || 'material') === k ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
         <label class="check"><input type="checkbox" data-sinp="seta"${el.seta ? ' checked' : ''}> Seta no fim (sentido do fluxo)</label>`;
-    h += htmlTopicosElemento(pl, el, S);
+    if (!S.slider) h += htmlTopicosElemento(pl, el, S);
     if (S.comando) h += `<label>Comando <select data-sinp="cmd"><option value="">—</option>${pl.comandos.map(c => `<option value="${c.id}"${c.id === el.cmd ? ' selected' : ''}>${esc(c.nome)} (${c.tipo})</option>`).join('')}</select></label>
         ${pl.comandos.length ? '' : '<p class="aviso-inline">Crie o comando em Controle → Comandos.</p>'}`;
     if (el.s !== 'tubo') h += `<div class="grade-mini"><label>Largura <input type="number" value="${el.w || S.w}" data-sinp="w"></label><label>Altura <input type="number" value="${el.h || S.h}" data-sinp="h"></label></div>`;

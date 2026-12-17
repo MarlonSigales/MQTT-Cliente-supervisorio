@@ -284,7 +284,7 @@ const GRUPOS_V2 = ['Recebimento e caminhões', 'Balanças', 'Beneficiamento de a
     'Frio', 'Elétrica e automação', 'Sensores', 'Comandos e botões', 'P&ID — válvulas', 'P&ID — equipamentos', 'P&ID — instrumentos', 'Indicadores', 'Ligações'];
 (function integrar() {
     const regrupar = { moega: 'Recebimento e caminhões', balanca: 'Balanças', prelimpeza: 'Beneficiamento de arroz', motor: 'Elétrica e automação', painel: 'Elétrica e automação',
-        estacao: 'Sensores', sensor: 'Sensores', bomba: 'P&ID — equipamentos', valvula: 'P&ID — válvulas', tanque: 'P&ID — equipamentos', chave: 'Comandos e botões', setpoint: 'Comandos e botões' };
+        estacao: 'Sensores', sensor: 'Sensores', bomba: 'P&ID — equipamentos', valvula: 'P&ID — válvulas', tanque: 'P&ID — equipamentos', chave: 'Comandos e botões', setpoint: 'Comandos e botões', slider: 'Comandos e botões' };
     Object.entries(regrupar).forEach(([k, g]) => { if (SIMBOLOS[k]) SIMBOLOS[k].grupo = g; });
     if (SIMBOLOS.valvula) SIMBOLOS.valvula.nome = 'Válvula / registro (genérica)';
     if (SIMBOLOS.balanca) SIMBOLOS.balanca.nome = 'Balança rodoviária';
