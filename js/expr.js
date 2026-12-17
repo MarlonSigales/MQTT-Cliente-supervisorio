@@ -27,6 +27,8 @@ const FUNCOES_EXPR = {
     pot_mono: (V, I, FP = 1) => V * I * FP / 1000,
     media: (...a) => a.length ? a.reduce((s, x) => s + x, 0) / a.length : NaN,
     entre: (x, a, b) => (x >= a && x <= b ? 1 : 0),
+    nivel_mar: (P, h) => pressaoNivelMar(P, h),
+    altitude_baro: (P, P0 = 1013.25) => altitudeBarometrica(P, P0),
     // úteis para testes e simulação: dependem do relógio
     onda: (periodoS = 60) => Math.sin(2 * Math.PI * (Date.now() / 1000) / periodoS),
     pulso: (periodoS = 60, fracao = 0.5) => (((Date.now() / 1000) % periodoS) < fracao * periodoS ? 1 : 0)
@@ -37,6 +39,8 @@ const AJUDA_FUNCOES = [
     ['pot_mono(V, I, FP)', 'potência monofásica em kW = V·I·FP/1000'],
     ['umidade_absoluta(T, UR)', 'umidade absoluta do ar em g/m³'],
     ['entalpia(T, UR)', 'entalpia do ar úmido em kJ/kg de ar seco'],
+    ['nivel_mar(P, h)', 'pressão reduzida ao nível do mar com a altitude h (m) do local; P em qualquer unidade'],
+    ['altitude_baro(P, P0)', 'altitude barométrica (m); P0 = pressão ao nível do mar na mesma unidade (padrão 1013,25 hPa)'],
     ['se(cond, a, b)', 'a quando a condição é verdadeira, senão b (também: cond ? a : b)'],
     ['media(a, b, …)', 'média dos valores'],
     ['clamp(x, mín, máx)', 'limita x entre mín e máx'],

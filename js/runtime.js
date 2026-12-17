@@ -129,7 +129,7 @@ function receber(pl, topico, bytes, info) {
     for (const tag of tags) {
         if (sp && !sp.valores.has(tag.caminhoJson)) continue;           // métrica que não veio nesta mensagem
         const { v } = sp ? { v: sp.valores.get(tag.caminhoJson) } : lerPayload(bytes, tag.caminhoJson);
-        definirValor(pl, tag, Number.isFinite(v) ? v * num(tag.escala, 1) + num(tag.deslocamento, 0) : NaN, t, txt);
+        definirValor(pl, tag, valorConvertido(pl, tag, v), t, txt);
     }
     agendarTela();
 }
@@ -368,6 +368,20 @@ function ciclo() {
     agendarTela();
 }
 
+/** Bruto → valor da variável: × escala + somar (na unidade recebida) → unidade mostrada → (pressão) nível do mar. */
+function valorConvertido(pl, tag, v) {
+    if (!Number.isFinite(v)) return NaN;
+    v = v * num(tag.escala, 1) + num(tag.deslocamento, 0);
+    if (tag.unidadeRecebida) v = converterUnidade(v, tag.unidadeRecebida, tag.unidade);
+    const nm = tag.nivelMar;
+    if (nm && nm.modo) {
+        const h = nm.modo === 'tag' ? valorTag(nm.tagAltitude) : num(nm.altitude, 0);
+        if (!Number.isFinite(h)) return NaN;
+        v = pressaoNivelMar(v, h);
+    }
+    return v;
+}
+
 function cicloPlanta(pl, agora, dt) {
     const amb = ambientePlanta(pl, dt);
     // 1) calculadas e integrais
@@ -376,7 +390,7 @@ function cicloPlanta(pl, agora, dt) {
         let v;
         try { v = c.f(amb); } catch (e) { v = NaN; }
         const ant = RT.v.get(t.id);
-        if (!ant || ant.v !== v || agora - ant.t > 5000) definirValor(pl, t, Number.isFinite(v) ? v * num(t.escala, 1) + num(t.deslocamento, 0) : NaN, agora);
+        if (!ant || ant.v !== v || agora - ant.t > 5000) definirValor(pl, t, valorConvertido(pl, t, v), agora);
     }
     pl.tags.filter(t => t.origem === 'integral').forEach(t => {
         const fonte = pl.tags.find(x => x.id === t.fonteIntegral);

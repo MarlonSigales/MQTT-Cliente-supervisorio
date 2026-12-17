@@ -591,6 +591,14 @@ function criarTagDescoberta(pl, topico) {
     const t = criarTag({ nome, tipo, topico: rel });
     const d = (RT.descobertos.get(pl.id) || new Map()).get(topico);
     if (d && /^\s*\{/.test(d.ultimo)) { try { const o = JSON.parse(d.ultimo); const k = ['valor', 'value', 'v', 'val'].find(x => x in o) || Object.keys(o).find(x => typeof o[x] === 'number'); if (k && !['valor', 'value', 'v', 'val'].includes(k)) t.caminhoJson = k; } catch (e) { /* ok */ } }
+    // unidade escrita na mensagem ("758.01 mmHg", "24.92 *C"): vira a unidade recebida; pressão é mostrada em hPa
+    const ur = d && unidadeDoTexto(d.ultimo);
+    if (ur && ur !== '%') {
+        const g = grupoDaUnidade(ur);
+        if (g === 'pressao') { t.tipo = 'pressao'; t.unidade = 'hPa'; t.unidadeRecebida = ur === 'hPa' ? '' : ur; t.faixa = [950, 1050]; t.dec = 1; }
+        else if (grupoDaUnidade(t.unidade) === g) t.unidadeRecebida = ur === t.unidade ? '' : ur;
+        else { t.unidade = ur; }
+    }
     pl.tags.push(t); garantirVariaveis(pl);
     return t;
 }

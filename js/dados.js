@@ -115,6 +115,50 @@ const ORIGENS = {
     manual: 'Digitada (constante/parâmetro)'
 };
 
+/** UNIDADES: grupos com fator para a unidade-base (temperatura é afim). A variável pode chegar numa unidade
+ *  (unidadeRecebida) e ser mostrada/gravada em outra (unidade); a conversão vem depois de escala e somar. */
+const UNIDADES = {
+    pressao: { base: 'kPa', u: { Pa: 0.001, hPa: 0.1, mbar: 0.1, kPa: 1, MPa: 1000, bar: 100, mmHg: 0.133322368, inHg: 3.38638816, psi: 6.89475729, atm: 101.325, mca: 9.80665 } },
+    temperatura: { base: '°C', u: { '°C': [1, 0], '°F': [5 / 9, -32 * 5 / 9], K: [1, -273.15] } },
+    comprimento: { base: 'm', u: { mm: 0.001, cm: 0.01, m: 1, km: 1000, ft: 0.3048, in: 0.0254 } },
+    velocidade: { base: 'm/s', u: { 'm/s': 1, 'km/h': 1 / 3.6, mph: 0.44704, nó: 0.514444 } },
+    massa: { base: 'kg', u: { g: 0.001, kg: 1, t: 1000, lb: 0.45359237, sc: 60 } },
+    vazao: { base: 'm³/h', u: { 'm³/h': 1, 'm³/min': 60, 'm³/s': 3600, 'L/min': 0.06, 'L/s': 3.6, 'L/h': 0.001 } },
+    potencia: { base: 'kW', u: { W: 0.001, kW: 1, MW: 1000, cv: 0.73549875, hp: 0.745699872 } },
+    energia: { base: 'kWh', u: { Wh: 0.001, kWh: 1, MWh: 1000, kJ: 1 / 3600, MJ: 1 / 3.6 } }
+};
+const APELIDOS_UNIDADE = { '*c': '°C', 'ºc': '°C', 'c': '°C', 'degc': '°C', 'celsius': '°C', '*f': '°F', 'ºf': '°F', 'f': '°F', 'k': 'K', 'kelvin': 'K',
+    'mmhg': 'mmHg', 'torr': 'mmHg', 'hpa': 'hPa', 'mbar': 'mbar', 'mb': 'mbar', 'kpa': 'kPa', 'pa': 'Pa', 'mpa': 'MPa', 'bar': 'bar', 'psi': 'psi', 'atm': 'atm', 'inhg': 'inHg', 'mca': 'mca',
+    'm': 'm', 'cm': 'cm', 'mm': 'mm', 'km': 'km', 'ft': 'ft', 'pes': 'ft', 'kmh': 'km/h', 'km/h': 'km/h', 'm/s': 'm/s', 'ms': 'm/s', 'mph': 'mph',
+    'g': 'g', 'kg': 'kg', 't': 't', 'lb': 'lb', 'w': 'W', 'kw': 'kW', 'mw': 'MW', 'cv': 'cv', 'hp': 'hp', 'wh': 'Wh', 'kwh': 'kWh', 'mwh': 'MWh', 'kj': 'kJ', 'mj': 'MJ',
+    'm3/h': 'm³/h', 'm³/h': 'm³/h', 'l/min': 'L/min', 'l/s': 'L/s', 'l/h': 'L/h' };
+/** Nome padrão da unidade ("*C" → "°C", "hpa" → "hPa"); desconhecida volta como veio. */
+function unidadePadrao(u) {
+    const s = String(u || '').trim(); if (!s) return '';
+    for (const G of Object.values(UNIDADES)) if (s in G.u) return s;
+    return APELIDOS_UNIDADE[s.toLowerCase().replace(/\s+/g, '')] || s;
+}
+function grupoDaUnidade(u) { u = unidadePadrao(u); return Object.keys(UNIDADES).find(k => u in UNIDADES[k].u) || null; }
+/** Converte v de uma unidade para outra do mesmo grupo; sem conversão possível devolve v. */
+function converterUnidade(v, de, para) {
+    de = unidadePadrao(de); para = unidadePadrao(para);
+    if (!Number.isFinite(v) || !de || !para || de === para) return v;
+    const g = grupoDaUnidade(de); if (!g || grupoDaUnidade(para) !== g) return v;
+    const U = UNIDADES[g].u, a = U[de], b = U[para];
+    if (Array.isArray(a)) { const base = v * a[0] + a[1]; return (base - b[1]) / b[0]; }
+    return v * a / b;
+}
+/** Unidade escrita depois do número na mensagem ("24.92 *C" → "°C"), se for conhecida. */
+function unidadeDoTexto(txt) {
+    const m = /^\s*[-+]?(\d+[.,]?\d*|[.,]\d+)([eE][-+]?\d+)?\s*([^\s\d].*?)\s*$/.exec(String(txt || ''));
+    if (!m) return '';
+    const u = unidadePadrao(m[3]); return m[3] === '%' ? '%' : grupoDaUnidade(u) ? u : '';
+}
+/** Pressão reduzida ao nível do mar (atmosfera padrão, a mesma conta do BME280): P / (1 − h/44330)^5,255. Vale para qualquer unidade. */
+function pressaoNivelMar(P, h) { return P / Math.pow(1 - h / 44330, 5.255); }
+/** Altitude barométrica (m) com a pressão de referência ao nível do mar P0 (mesma unidade de P). */
+function altitudeBarometrica(P, P0 = 1013.25) { return 44330 * (1 - Math.pow(P / P0, 1 / 5.255)); }
+
 function criarProjetoVazio() {
     return {
         formato: SUP_FORMATO, versao: SUP_VERSAO,
@@ -169,6 +213,9 @@ function criarTag(p = {}) {
         origem: ORIGENS[p.origem] ? p.origem : 'mqtt',
         topico: p.topico || '', caminhoJson: p.caminhoJson || '',
         escala: p.escala != null ? p.escala : 1, deslocamento: p.deslocamento != null ? p.deslocamento : 0,
+        unidadeRecebida: p.unidadeRecebida || '',          // vazio = chega na mesma unidade mostrada
+        // só pressão: reduzir ao nível do mar pela altitude do local (fixa em metros ou de outra variável)
+        nivelMar: Object.assign({ modo: '', altitude: 0, tagAltitude: '' }, p.nivelMar || {}),
         expr: p.expr || '', fonteIntegral: p.fonteIntegral || '', fatorIntegral: p.fatorIntegral != null ? p.fatorIntegral : 1 / 3600,
         valorManual: p.valorManual != null ? p.valorManual : 0,
         equipId: p.equipId || '', areaId: p.areaId || '',

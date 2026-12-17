@@ -141,6 +141,26 @@ function htmlEquip(pl, eq) {
         </div><div class="botoes"><button type="button" class="btn btn-danger btn-sm" data-acao="cfg-eq-del" data-pl="${pl.id}" data-id="${eq.id}">${icone('lixo')} Excluir equipamento</button></div></details>`;
 }
 
+/** Unidade mostrada, unidade em que chega e (pressão) redução ao nível do mar. */
+function camposUnidade(pl, t) {
+    const g = grupoDaUnidade(t.unidade) || grupoDaUnidade(t.unidadeRecebida);
+    const lista = g ? Object.keys(UNIDADES[g].u) : [];
+    const dl = `<datalist id="un-${t.id}">${Object.values(UNIDADES).flatMap(G => Object.keys(G.u)).map(u => `<option value="${escAttr(u)}">`).join('')}<option value="%"></datalist>`;
+    let h = `<label>Unidade mostrada <input type="text" list="un-${t.id}" data-ref="tag:${t.id}.unidade" value="${escAttr(t.unidade)}" data-rerender spellcheck="false">${dl}<small>gráficos, alarmes e equações usam esta</small></label>`;
+    if (t.origem === 'mqtt' || t.origem === 'calc') {
+        const ex = t.unidadeRecebida && grupoDaUnidade(t.unidadeRecebida) === grupoDaUnidade(t.unidade) && t.unidadeRecebida !== t.unidade
+            ? (x => `ex.: ${formatarNumero(x, 2)} ${esc(t.unidadeRecebida)} = ${formatarNumero(converterUnidade(x, t.unidadeRecebida, t.unidade), 2)} ${esc(t.unidade)}`)(t.unidadeRecebida === 'mmHg' ? 758 : t.unidadeRecebida === '°F' ? 77 : 1)
+            : t.unidadeRecebida && grupoDaUnidade(t.unidadeRecebida) !== grupoDaUnidade(t.unidade) ? '<span class="falta">unidades de grandezas diferentes: sem conversão</span>' : 'sem conversão';
+        h += `<label>${t.origem === 'calc' ? 'A equação dá o valor em' : 'Chega (no tópico) em'} <select data-ref="tag:${t.id}.unidadeRecebida" data-rerender><option value="">a mesma unidade mostrada</option>${(lista.length ? lista : Object.values(UNIDADES).flatMap(G => Object.keys(G.u))).map(u => `<option${u === t.unidadeRecebida ? ' selected' : ''}>${esc(u)}</option>`).join('')}</select><small>${ex}</small></label>`;
+    }
+    if (t.tipo === 'pressao' && t.origem !== 'regra') {
+        const nm = t.nivelMar || {};
+        h += `<label>Pressão <select data-ref="tag:${t.id}.nivelMar.modo" data-rerender><option value=""${!nm.modo ? ' selected' : ''}>absoluta, como medida no local</option><option value="fixa"${nm.modo === 'fixa' ? ' selected' : ''}>reduzida ao nível do mar (altitude do local em m)</option><option value="tag"${nm.modo === 'tag' ? ' selected' : ''}>reduzida ao nível do mar (altitude de outra variável)</option></select><small>P₀ = P / (1 − h/44330)^5,255, a mesma atmosfera padrão do BME280</small></label>`;
+        if (nm.modo === 'fixa') h += `<label>Altitude do local (m) <input type="number" step="any" data-ref="tag:${t.id}.nivelMar.altitude" value="${nm.altitude ?? 0}" data-rerender><small>do GPS, mapa topográfico ou marco geodésico</small></label>`;
+        if (nm.modo === 'tag') h += `<label>Altitude vem de <select data-ref="tag:${t.id}.nivelMar.tagAltitude" data-rerender>${optsTags(pl, nm.tagAltitude, x => x.id !== t.id && grupoDaUnidade(x.unidade) === 'comprimento', '— escolha —')}</select><small>não use a altitude calculada pelo próprio sensor a partir desta pressão: o resultado seria sempre 1013,25 hPa</small></label>`;
+    }
+    return h;
+}
 function htmlVariavel(pl, t) {
     const L = t.limites, R = t.registro, aberto = CFG.abertos.has(t.id);
     const campoOrigem = t.origem === 'mqtt'
@@ -164,7 +184,7 @@ function htmlVariavel(pl, t) {
             ${campoOrigem}
             <label>Equipamento <select data-ref="tag:${t.id}.equipId" data-depois="cfg-equip-area">${optsEquip(pl, t.equipId)}</select></label>
             ${t.equipId ? '' : `<label>Área <select data-ref="tag:${t.id}.areaId">${optsArea(pl, t.areaId)}</select></label>`}
-            <label>Unidade <input type="text" data-ref="tag:${t.id}.unidade" value="${escAttr(t.unidade)}"></label>
+            ${camposUnidade(pl, t)}
             <label>Casas decimais <input type="number" min="0" max="6" data-ref="tag:${t.id}.dec" value="${t.dec}"></label>
             ${t.origem === 'mqtt' ? `<label>Campo do JSON <input type="text" data-ref="tag:${t.id}.caminhoJson" value="${escAttr(t.caminhoJson)}" placeholder="vazio = número puro" spellcheck="false"><small>ex.: dados.temp ou leituras[0].valor</small></label>` : ''}
             ${t.origem === 'mqtt' || t.origem === 'calc' ? `<label>Escala × <input type="number" step="any" data-ref="tag:${t.id}.escala" value="${t.escala}"></label><label>Somar <input type="number" step="any" data-ref="tag:${t.id}.deslocamento" value="${t.deslocamento}"><small>valor = bruto × escala + somar</small></label>` : ''}

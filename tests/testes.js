@@ -533,8 +533,8 @@ teste('Aula BME280: planta simples, número com unidade no texto ("24.92 *C"), e
     ok(/^\d+\.\d{2} \*C$/.test(msgs.get('sensor/bme280/temperatura')) && / mmHg$/.test(msgs.get('sensor/bme280/pressao')), 'publica como o nó: ' + msgs.get('sensor/bme280/temperatura'));
     igual(msgs.get('sensor/bme280/debug'), 'Dados enviados. Entrando em Light Sleep por 5 min.');
     const v = n => valorTag(pl.tags.find(t => t.variavel === n).id);
-    ok(v('temperatura') > 15 && v('umidade') > 30 && v('pressao') > 740, 'valores chegaram');
-    perto(v('pressao_hpa'), v('pressao') * 1.33322, 0.01, 'pressão em hPa'); ok(v('orvalho_ar') < v('temperatura'), 'ponto de orvalho');
+    ok(v('temperatura') > 15 && v('umidade') > 30 && v('pressao') > 990, 'valores chegaram (pressão chega em mmHg e vira hPa)');
+    perto(v('pressao'), parseFloat(msgs.get('sensor/bme280/pressao')) * 1.33322, 0.02, 'mmHg → hPa'); perto(v('pressao_mar'), v('pressao'), 1e-6, 'altitude 0: igual'); ok(v('orvalho_ar') < v('temperatura'), 'ponto de orvalho');
     esp.encerrar(); desconectarPlanta(pl.id, true); SUP.p.plantas = SUP.p.plantas.filter(x => x !== pl);
 });
 teste('Relatório: monta com os dados e escapa nomes', async () => {
@@ -775,4 +775,16 @@ teste('Carta psicrométrica: propriedades do ar (25 °C, 50 %, nível do mar) e 
     const pl = plantaEmBranco('Psi'); pl.cartasPsicro.push(criarCartaPsicro({ id: 'x1', nome: 'Ar' })); garantirVariaveis(pl);
     igual(pl.tags.filter(t => t.id.startsWith('ps_')).map(t => [t.origem, t.variavel]), [['manual', 'ar_temperatura_objetivo'], ['manual', 'ar_umidade_objetivo']]);
     pl.cartasPsicro = []; garantirVariaveis(pl); igual(pl.tags.filter(t => t.id.startsWith('ps_')).length, 0);
+});
+
+teste('Unidades: conversão da unidade recebida, unidade no texto e pressão ao nível do mar', async () => {
+    perto(converterUnidade(758.01, 'mmHg', 'hPa'), 1010.59, 0.01, 'mmHg → hPa'); perto(converterUnidade(77, '°F', '°C'), 25, 1e-9, '°F → °C');
+    perto(converterUnidade(300, 'K', '°C'), 26.85, 1e-9, 'K → °C'); perto(converterUnidade(36, 'km/h', 'm/s'), 10, 1e-9, 'km/h');
+    igual(converterUnidade(5, 'mmHg', 'm'), 5, 'grandezas diferentes: não converte');
+    igual(['24.92 *C', '758.01 mmHg', '49.96 %', '22.07 m', '12', 'ligado'].map(unidadeDoTexto), ['°C', 'mmHg', '%', 'm', '', '']);
+    // a altitude que o BME280 publica sai da própria pressão com P0 = 1013,25 hPa: reduzir com ela volta a 1013,25
+    const P = converterUnidade(758.01, 'mmHg', 'hPa'); perto(pressaoNivelMar(P, altitudeBarometrica(P)), 1013.25, 1e-6, 'circular');
+    perto(altitudeBarometrica(P), 22.1, 0.05, 'altitude do BME (o nó publicou 22,07 m)'); perto(pressaoNivelMar(P, 7), 1011.43, 0.02, 'com a altitude conhecida');
+    const pl = plantaEmBranco('U'); const t = criarTag({ nome: 'P', tipo: 'pressao', unidade: 'hPa', unidadeRecebida: 'mmHg', nivelMar: { modo: 'fixa', altitude: 7 } });
+    perto(valorConvertido(pl, t, 758.01), 1011.43, 0.02, 'tudo junto');
 });

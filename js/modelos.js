@@ -305,10 +305,11 @@ MODELOS_PRONTOS.aula_bme280 = {
         const sem = { semDadosS: 900 };
         const T = b.tag(eq, { nome: 'Temperatura do ar', variavel: 'temperatura', tipo: 'temperatura', topico: 'temperatura', faixa: [10, 40], lim: Object.assign({ h: 30, hh: 35, l: 15, atrasoS: 0, histerese: 0.5 }, sem) });
         const U = b.tag(eq, { nome: 'Umidade relativa do ar', variavel: 'umidade', tipo: 'umidade', topico: 'umidade', lim: Object.assign({ h: 80, l: 30, atrasoS: 0, histerese: 2 }, sem) });
-        const P = b.tag(eq, { nome: 'Pressão atmosférica', variavel: 'pressao', tipo: 'pressao', unidade: 'mmHg', topico: 'pressao', faixa: [740, 780], dec: 2, lim: Object.assign({ l: 750, atrasoS: 0, histerese: 0.5, ativo: false }, sem) });
+        const P = b.tag(eq, { nome: 'Pressão atmosférica', variavel: 'pressao', tipo: 'pressao', unidade: 'hPa', unidadeRecebida: 'mmHg', topico: 'pressao', faixa: [990, 1040], dec: 1, lim: Object.assign({ l: 1000, atrasoS: 0, histerese: 0.5, ativo: false }, sem) });
         const H = b.tag(eq, { nome: 'Altitude estimada', variavel: 'altitude', tipo: 'generico', unidade: 'm', topico: 'altitude', faixa: [-50, 100], dec: 1 });
         const O = b.tag(eq, { nome: 'Ponto de orvalho', variavel: 'orvalho_ar', tipo: 'orvalho', origem: 'calc', expr: 'orvalho(temperatura, umidade)' });
-        const Ph = b.tag(eq, { nome: 'Pressão em hPa', variavel: 'pressao_hpa', tipo: 'pressao', unidade: 'hPa', origem: 'calc', expr: 'pressao * 1.33322', faixa: [990, 1040], dec: 1 });
+        const Ph = b.tag(eq, { nome: 'Pressão ao nível do mar', variavel: 'pressao_mar', tipo: 'pressao', unidade: 'hPa', origem: 'calc', expr: 'nivel_mar(pressao, altitude_local)', faixa: [990, 1040], dec: 1 });
+        b.tag(eq, { nome: 'Altitude do local (digite a do laboratório)', variavel: 'altitude_local', tipo: 'generico', unidade: 'm', origem: 'manual', valorManual: 0, faixa: [-50, 100], dec: 1 });
         const Ua = b.tag(eq, { nome: 'Umidade absoluta', variavel: 'umidade_abs', tipo: 'equacao', unidade: 'g/m³', origem: 'calc', expr: 'umidade_absoluta(temperatura, umidade)', faixa: [0, 30], dec: 1 });
         [T, U, P, H].forEach(t => { t.limites.semDadosS = 900; });
         b.pl.alarmesExtra.push({ id: uid('ax'), nome: 'Risco de condensação: ar a menos de 2 °C do ponto de orvalho', expr: 'temperatura - orvalho_ar < 2', prioridade: 3, atrasoS: 0, ativo: true });
