@@ -8,7 +8,7 @@
 
 'use strict';
 
-const App = { rota: 'inicio', param: '', pagina: null, versao: '20261217i' };
+const App = { rota: 'inicio', param: '', pagina: null, versao: '20261217k' };
 const PAGINAS = {};        // nome → { titulo, render(param) → html, montar?(raiz, param), atualizar?(sujos, forcar) }
 const ACOES = {};          // data-acao → função(botão, evento)
 
@@ -312,8 +312,14 @@ function renderPagina(manterRolagem = false) {
     const raiz = $('#app');
     const minPag = typeof PAGINAS_PERFIL !== 'undefined' && PAGINAS_PERFIL[App.rota];
     if (minPag && !temPerfil(minPag)) { raiz.innerHTML = htmlTrancado(minPag); renderMenu(); App.pagina = { titulo: P.titulo }; return; }
+    // trocar o HTML tira o campo em foco; se ele tinha texto mudado, o navegador dispara "change" no meio da troca
+    // e o tratador pede outra renderização: essa fica para logo depois, em vez de quebrar a tela
+    if (App.trocandoHtml) { clearTimeout(App._rerender); App._rerender = setTimeout(() => renderPagina(true), 0); return; }
+    const foco = document.activeElement; if (foco && raiz.contains(foco) && foco.blur) { App.trocandoHtml = true; try { foco.blur(); } finally { App.trocandoHtml = false; } }
+    App.trocandoHtml = true;
     try { raiz.innerHTML = P.render(App.param); }
     catch (e) { console.error(e); raiz.innerHTML = `<div class="container"><div class="card"><h2>Algo deu errado nesta tela</h2><p class="nota">${esc(e.message)}</p></div></div>`; }
+    finally { App.trocandoHtml = false; }
     renderMenu();
     if (P.montar) { try { App._limpar = P.montar(raiz, App.param) || null; } catch (e) { console.error(e); } }
     App.renderizando = true;

@@ -240,7 +240,10 @@ function criarPublicacao(p = {}) {
         gatilho: 'periodo',     // periodo: a cada período enquanto a condição vale | borda: uma vez quando a condição fica verdadeira
         valorTipo: 'equacao',   // equacao: publica o resultado da equação | texto: publica a mensagem fixa
         mensagem: '',           // mensagem fixa (valorTipo texto), ex.: ON, 1, {"cmd":"liga"}
-        mensagemFalso: '' }, p);   // a variável da regra tem id "rg_" + id da regra (criada em garantirVariaveis)   // (borda) mensagem publicada quando a condição volta a ser falsa; vazio = nada
+        mensagemFalso: '',
+        // saída proporcional (valorTipo "proporcional"): entrada (variável ou equação) na faixa entMin…entMax vira
+        // saída saiMin…saiMax em linha reta, presa nos extremos; banda = variação mínima para publicar de novo
+        propEntrada: '', propEntMin: 0, propEntMax: 100, propSaiMin: 0, propSaiMax: 100, propDec: 1, propBanda: 0 }, p);   // a variável da regra tem id "rg_" + id da regra (criada em garantirVariaveis)   // (borda) mensagem publicada quando a condição volta a ser falsa; vazio = nada
 }
 /** Carta psicrométrica: variáveis de temperatura de bulbo seco, umidade relativa e (opcional) pressão; o ponto
  *  objetivo são duas variáveis digitadas (ids fixos ps_<id>_t e ps_<id>_ur), criadas em garantirVariaveis. */
@@ -363,13 +366,25 @@ const Senhas = {
 /** Cada regra de publicação vira uma variável (origem "regra"): o valor publicado entra no histórico,
  *  nos gráficos, alarmes e equações. Id fixo (rg_ + id da regra) para o histórico não se perder. */
 function idVarRegra(pb) { return 'rg_' + pb.id; }
+/** Saída proporcional: reta de (entMin, saiMin) a (entMax, saiMax), presa entre saiMin e saiMax, arredondada. */
+function saidaProporcional(pb, x) {
+    const e0 = num(pb.propEntMin, 0), e1 = num(pb.propEntMax, 100), s0 = num(pb.propSaiMin, 0), s1 = num(pb.propSaiMax, 100);
+    if (!Number.isFinite(x) || e1 === e0) return NaN;
+    let v = s0 + (x - e0) / (e1 - e0) * (s1 - s0);
+    v = Math.min(Math.max(s0, s1), Math.max(Math.min(s0, s1), v));
+    const d = Math.max(0, Math.min(6, Math.round(num(pb.propDec, 1))));
+    return +v.toFixed(d);
+}
 function garantirVariaveisDeRegras(pl) {
     const ids = new Set((pl.publicacoes || []).map(idVarRegra));
     pl.tags = pl.tags.filter(t => t.origem !== 'regra' || ids.has(t.id));     // regra excluída: some a variável dela
     (pl.publicacoes || []).forEach(pb => {
         let t = pl.tags.find(x => x.id === idVarRegra(pb));
         if (!t) { t = criarTag({ id: idVarRegra(pb), nome: pb.nome, origem: 'regra', tipo: pb.valorTipo === 'texto' ? 'estado' : 'generico', topico: pb.topico }); pl.tags.push(t); }
+        // regra renomeada: o nome nas equações acompanha, se ninguém usa o nome antigo
+        if (t.nome !== pb.nome && t.variavel && !usosDasVariaveis(pl, new Set([t.id])).length) t.variavel = '';
         t.nome = pb.nome; t.topico = pb.topico;
+        if (pb.valorTipo === 'texto') t.tipo = 'estado'; else if (t.tipo === 'estado') t.tipo = 'generico';
     });
 }
 /** Onde as variáveis aparecem em equações, condições e alarmes (para avisar antes de excluir). */

@@ -326,12 +326,15 @@ function prepararPublicacao(pl, pb, conhecidas) {
     const reg = RT.pubs.get(pb.id) || { acum: 0, ultimo: null };
     RT.errosCalc.delete(pb.id);
     try {
-        const usaEq = pb.valorTipo !== 'texto';
-        if (pb.gatilho === 'borda' && !String(pb.condicao || '').trim()) throw new Error('preencha a condição (quando a regra dispara)');
+        const prop = pb.valorTipo === 'proporcional', usaEq = pb.valorTipo !== 'texto';
+        const eq = prop ? pb.propEntrada : pb.expr;
+        if (pb.gatilho === 'borda' && !prop && !String(pb.condicao || '').trim()) throw new Error('preencha a condição (quando a regra dispara)');
         if (!usaEq && !String(pb.mensagem || '').trim()) throw new Error('preencha a mensagem a publicar');
-        const er = (usaEq ? conferirExpr(pb.expr, conhecidas) : null) || (pb.condicao ? conferirExpr(pb.condicao, conhecidas) : null);
+        if (prop && !String(eq || '').trim()) throw new Error('escolha a entrada (variável ou equação) da saída proporcional');
+        if (prop && num(pb.propEntMin, 0) === num(pb.propEntMax, 100)) throw new Error('a faixa de entrada precisa de dois valores diferentes');
+        const er = (usaEq ? conferirExpr(eq, conhecidas) : null) || (pb.condicao ? conferirExpr(pb.condicao, conhecidas) : null);
         if (er) throw new Error(er);
-        reg.f = usaEq ? compilar(pb.expr).f : (() => 0); reg.cond = pb.condicao ? compilar(pb.condicao).f : null;
+        reg.f = usaEq ? compilar(eq).f : (() => 0); reg.cond = pb.condicao ? compilar(pb.condicao).f : null;
     } catch (e) { reg.f = null; RT.errosCalc.set(pb.id, e.message); }
     RT.pubs.set(pb.id, reg);
 }
@@ -434,7 +437,8 @@ function mensagemDaRegra(pb, reg, amb) {
     if (pb.valorTipo === 'texto') { reg.v = String(pb.mensagem); return reg.v; }
     let v; try { v = reg.f(amb); } catch (e) { v = NaN; }
     if (typeof v === 'boolean') v = v ? 1 : 0;
-    if (!Number.isFinite(v)) { RT.errosCalc.set(pb.id, 'resultado não é número (alguma variável sem valor?)'); return null; }
+    if (!Number.isFinite(v)) { RT.errosCalc.set(pb.id, pb.valorTipo === 'proporcional' ? 'entrada sem valor (alguma variável sem leitura?)' : 'resultado não é número (alguma variável sem valor?)'); return null; }
+    if (pb.valorTipo === 'proporcional') { reg.entrada = v; v = saidaProporcional(pb, v); }
     reg.v = v;
     return pb.formato === 'json' ? JSON.stringify({ valor: v, t: new Date().toISOString() }) : String(+v.toPrecision(10));
 }
@@ -454,7 +458,7 @@ function cicloRegra(pl, pb, amb, dt, conectado) {
     if (reg.cond) { try { cond = !!reg.cond(amb); } catch (e) { cond = false; } }
     reg.condAgora = reg.cond ? cond : null;
     if (!pb.ativo || !conectado) { reg.condAnt = undefined; reg.acum = 0; return; }
-    if (pb.gatilho === 'borda') {
+    if (pb.gatilho === 'borda' && pb.valorTipo !== 'proporcional') {
         const antes = reg.condAnt; reg.condAnt = cond;
         if (cond && antes !== true) {             // ficou verdadeira (ou já estava ao ligar a regra/conectar)
             const m = mensagemDaRegra(pb, reg, amb); if (m == null) return;
@@ -468,10 +472,17 @@ function cicloRegra(pl, pb, amb, dt, conectado) {
     reg.acum += dt;
     if (reg.acum + 1e-6 < num(pb.periodoS, 10)) return;
     reg.acum = 0;
-    if (!cond) return;
+    if (!cond) {      // condição não vale: publica uma vez a mensagem de "desligado", se houver (ex.: 0 para a saída proporcional)
+        const mf = String(pb.mensagemFalso || '');
+        if (mf !== '' && reg.ultimoV !== '__falso__') { reg.ultimoV = '__falso__'; enviarRegra(pl, pb, reg, mf, 'condição não vale', 0); }
+        return;
+    }
     const m = mensagemDaRegra(pb, reg, amb); if (m == null) return;
     RT.errosCalc.delete(pb.id);
-    if (pb.soQuandoMuda && reg.ultimoV === reg.v) return;
+    if (pb.soQuandoMuda) {
+        const banda = pb.valorTipo === 'proporcional' ? Math.abs(num(pb.propBanda, 0)) : 0;
+        if (reg.ultimoV === reg.v || (banda > 0 && typeof reg.ultimoV === 'number' && Math.abs(reg.v - reg.ultimoV) < banda)) return;
+    }
     reg.ultimoV = reg.v;
     enviarRegra(pl, pb, reg, m, '');
 }

@@ -832,3 +832,25 @@ teste('Excluir variáveis: somem do sistema inteiro (desenho, comandos, cartas, 
     igual([pl.publicacoes.length, pl.cartasPsicro.length, pl.tags.filter(t => /^(rg_|ps_)/.test(t.id)).length], [0, 0, 0]);
     SUP.p.plantas = SUP.p.plantas.filter(x => x !== pl);
 });
+
+teste('Regras: saída proporcional (faixa de entrada → faixa de saída, presa, invertida, banda)', async () => {
+    const p = criarPublicacao({ valorTipo: 'proporcional', propEntrada: 'umidade', propEntMin: 60, propEntMax: 80, propSaiMin: 0, propSaiMax: 100, propDec: 0 });
+    igual([50, 60, 70, 75.4, 80, 95].map(x => saidaProporcional(p, x)), [0, 0, 50, 77, 100, 100]);
+    const inv = Object.assign({}, p, { propSaiMin: 100, propSaiMax: 20, propDec: 1 });
+    igual([55, 65, 85].map(x => saidaProporcional(inv, x)), [100, 80, 20]);
+    const pl = plantaEmBranco('Prop'); const u = criarTag({ nome: 'Umidade', variavel: 'umidade', topico: 'umidade' }); pl.tags.push(u);
+    const r = Object.assign(criarPublicacao({ id: 'pp1', nome: 'Ventilador', topico: 'vent/pwm', periodoS: 1, ativo: true, soQuandoMuda: true, condicao: 'umidade > 0', mensagemFalso: '0' }), { valorTipo: 'proporcional', propEntrada: 'umidade', propEntMin: 60, propEntMax: 80, propSaiMin: 0, propSaiMax: 100, propDec: 0, propBanda: 5 });
+    pl.publicacoes.push(r); garantirVariaveis(pl); prepararPublicacao(pl, r, variaveisConhecidas(pl));
+    const env = [], orig = window.publicar; window.publicar = async (pp, top, m) => { env.push(m); };
+    try {
+        let x = 70; const amb = n => (n === 'umidade' ? x : undefined), passo = () => cicloRegra(pl, r, amb, 1, true);
+        passo();                 // 50
+        x = 71; passo();         // 55 (variação 5: publica)
+        x = 71.5; passo();       // 58 → variação 3 < 5: não publica
+        x = 90; passo();         // 100
+        x = -1; passo();         // condição falsa → publica "0" uma vez
+        passo();
+        igual(env, ['50', '55', '100', '0']);
+        igual(SUP.tag ? valorTag(idVarRegra(r)) : null, 0);
+    } finally { window.publicar = orig; }
+});

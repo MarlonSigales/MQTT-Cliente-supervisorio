@@ -653,3 +653,15 @@ body[data-pagina="psicrometria"] .psi-area canvas { cursor: crosshair; }
 .sin-slider [data-slider].arrastando .slider-botao { fill: var(--primaria, #0b4f55); }
 .sin-slider, .sin-slider * { touch-action: none; }
 .sin-svg.editando .sin-slider .sin-toque { cursor: move; }
+
+/* saída proporcional das regras */
+.prop-faixas { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0.5rem 0.8rem; align-items: flex-end; }
+.prop-faixas label { width: 7.5rem; }
+.prop-seta { font-size: 1.4rem; padding-bottom: 0.35rem; color: var(--suave); }
+.prop-ver { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; }
+.prop-grafico { width: 300px; max-width: 100%; height: auto; background: var(--superficie, #fff); border: 1px solid var(--borda, #d5e0dd); border-radius: 8px; }
+.prop-grafico .eixo { stroke: #b8c7c3; stroke-width: 1; }
+.prop-grafico .reta { fill: none; stroke: var(--primaria, #0b4f55); stroke-width: 2.5; }
+.prop-grafico .agora { fill: #c2410c; stroke: #fff; stroke-width: 2; }
+.prop-grafico text { font-size: 11px; fill: var(--suave, #5f6f6d); }
+.prop-ver .nota { flex: 1; min-width: 14rem; }
