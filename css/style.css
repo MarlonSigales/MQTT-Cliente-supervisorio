@@ -651,3 +651,5 @@ body[data-pagina="psicrometria"] .psi-area canvas { cursor: crosshair; }
 .sin-slider .slider-lim { font-size: 10px; fill: var(--suave, #5f6f6d); }
 .sin-svg:not(.editando) .sin-slider { cursor: ew-resize; }
 .sin-slider [data-slider].arrastando .slider-botao { fill: var(--primaria, #0b4f55); }
+.sin-slider, .sin-slider * { touch-action: none; }
+.sin-svg.editando .sin-slider .sin-toque { cursor: move; }

@@ -339,9 +339,16 @@ const naGrade = (v, g) => Math.round(v / g) * g;
 function sinEventos(svg) {
     const pl = SinEd.pl, g = pl.sinotico.grade || 10;
     let arr = null;
+    // slider: no toque, o dedo ajusta o valor em vez de rolar o desenho
+    svg.addEventListener('touchstart', e => { if (!SinEd.editando && e.target.closest && e.target.closest('.sin-slider')) e.preventDefault(); }, { passive: false });
     svg.addEventListener('pointerdown', e => {
         const alvo = e.target.closest('.sin-el');
         const p = pontoSvg(svg, e);
+        // no editor, arrastar a barra do slider ajusta o valor; o resto do slider move o símbolo
+        if (SinEd.editando && !SinEd.modoTubo && alvo && !(e.target.dataset && e.target.dataset.alca)) {
+            const els = pl.sinotico.elementos.find(x => x.id === alvo.dataset.id);
+            if (els && els.s === 'slider' && !els.rot && p.y - els.y >= (els.h || SIMBOLOS.slider.h) - 32) { e.preventDefault(); arrastarSlider(svg, pl, els, e); return; }
+        }
         if (!SinEd.editando) {
             const elc = alvo && pl.sinotico.elementos.find(x => x.id === alvo.dataset.id);
             if (elc && elc.s === 'slider') { e.preventDefault(); arrastarSlider(svg, pl, elc, e); return; }
