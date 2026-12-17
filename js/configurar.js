@@ -258,9 +258,8 @@ Object.assign(ACOES, {
     'cfg-tag-dup': b => { const pl = SUP.planta(b.dataset.pl), t = pl.tags.find(x => x.id === b.dataset.id); const c = clonar(t); c.id = uid('tg'); c.nome += ' (cópia)'; c.variavel = ''; pl.tags.splice(pl.tags.indexOf(t) + 1, 0, criarTag(c)); garantirVariaveis(pl); SUP.alterado('tag'); renderPagina(true); },
     'cfg-tag-del': async b => {
         const pl = SUP.planta(b.dataset.pl), t = pl.tags.find(x => x.id === b.dataset.id);
-        const usam = pl.tags.filter(x => x.origem === 'calc' && new RegExp('\\b' + t.variavel + '\\b').test(x.expr)).map(x => x.nome);
-        if (!(await confirmar(`Excluir "${t.nome}"?`, `${usam.length ? `<b>Usada nas equações de:</b> ${esc(usam.join(', '))}.<br>` : ''}O histórico já gravado continua guardado.`, { botao: 'Excluir', perigo: true }))) return;
-        pl.tags = pl.tags.filter(x => x !== t); SUP.alterado('tag'); renderPagina(true);
+        const feito = await perguntarExcluirVariaveis(pl, [t.id], `Excluir "${t.nome}"?`);
+        if (feito) { renderPagina(true); avisar(`"${t.nome}" excluída do sistema.`, 'ok'); }
     },
     'cfg-ax-add': b => { const pl = SUP.planta(b.dataset.pl); pl.alarmesExtra.push({ id: uid('ax'), nome: 'Novo alarme', expr: '', prioridade: 3, atrasoS: 10, ativo: true }); SUP.alterado('ax'); renderPagina(true); },
     'cfg-ax-del': b => { const pl = SUP.planta(b.dataset.pl); pl.alarmesExtra = pl.alarmesExtra.filter(x => x.id !== b.dataset.id); SUP.alterado('ax'); renderPagina(true); },
@@ -378,9 +377,14 @@ Object.assign(ACOES, {
         SUP.alterado('pl'); renderMenu();
     },
     'excluir-eq': async b => {
-        const pl = SUP.planta(b.dataset.pl), eq = SUP.equipamento(b.dataset.eq);
-        if (!eq || !(await confirmar(`Excluir "${esc(eq.nome)}"?`, 'Apaga o elemento, as variáveis, os comandos, os sensores presos a ele, o desenho e as linhas ligadas. O histórico já gravado continua.', { botao: 'Excluir', perigo: true }))) return;
-        const n = excluirEquipamento(pl, eq.id); SUP.alterado('pl'); renderPagina(true); avisar(`"${eq.nome}" excluído (${n} variável(is)).`);
+        const pl = SUP.planta(b.dataset.pl), eq = SUP.equipamento(b.dataset.eq); if (!eq) return;
+        const tags = pl.tags.filter(t => t.equipId === eq.id), usos = usosDasVariaveis(pl, new Set(tags.map(t => t.id)));
+        const r = await escolherOpcao(`Excluir "${eq.nome}"?`, `Sai do sistema o elemento com <b>${tags.length} variável(is)</b>, os comandos, os sensores presos a ele, o desenho e as linhas ligadas.${usos.length ? `<br><b>Atenção:</b> usado em ${esc(usos.join(', '))}.` : ''}`,
+            [['excluir', 'Excluir', 'perigo']], { marca: 'Apagar também o histórico gravado (não dá para desfazer)', marcado: true });
+        if (!r) return;
+        const ids = tags.map(t => t.id);
+        excluirEquipamento(pl, eq.id); await excluirVariaveisDoSistema(pl, ids, r.marcado);
+        SUP.alterado('pl'); renderPagina(true); avisar(`"${eq.nome}" excluído (${ids.length} variável(is)).`);
     },
     'limpar-conexao': async b => {
         const pl = SUP.planta(b.dataset.pl);

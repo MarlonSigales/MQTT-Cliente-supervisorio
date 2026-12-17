@@ -297,21 +297,29 @@ function abaSimbolo(k, S) {
 }
 const SinEd = { pl: null, editando: false, sel: null, desfazer: [], refazer: [], modoTubo: null, zoom: 1 };
 
+/** Foto para desfazer: o desenho e o que a exclusão pelo desenho pode tirar (variáveis, comandos, elementos…). */
+function fotoSinotico(pl) { return JSON.stringify({ e: pl.sinotico.elementos, t: pl.tags, c: pl.comandos, q: pl.equipamentos, r: pl.publicacoes, k: pl.controladores, p: pl.cartasPsicro }); }
+function aplicarFotoSinotico(pl, txt) {
+    const f = JSON.parse(txt);
+    if (Array.isArray(f)) { pl.sinotico.elementos = f; return; }      // foto antiga (só o desenho)
+    pl.sinotico.elementos = f.e; pl.tags = f.t; pl.comandos = f.c; pl.equipamentos = f.q; pl.publicacoes = f.r; pl.controladores = f.k; pl.cartasPsicro = f.p || [];
+    prepararPlanta(pl); SUP.alterado('tag');
+}
 function sinGuardarDesfazer() {
-    SinEd.desfazer.push(JSON.stringify(SinEd.pl.sinotico.elementos));
+    SinEd.desfazer.push(fotoSinotico(SinEd.pl));
     if (SinEd.desfazer.length > 60) SinEd.desfazer.shift();
     SinEd.refazer = [];
 }
 function sinDesfazer() {
     const pl = SinEd.pl; if (!SinEd.desfazer.length) return;
-    SinEd.refazer.push(JSON.stringify(pl.sinotico.elementos));
-    pl.sinotico.elementos = JSON.parse(SinEd.desfazer.pop());
+    SinEd.refazer.push(fotoSinotico(pl));
+    aplicarFotoSinotico(pl, SinEd.desfazer.pop());
     SinEd.sel = null; SUP.alterado('sinotico'); sinRedesenhar();
 }
 function sinRefazer() {
     const pl = SinEd.pl; if (!SinEd.refazer.length) return;
-    SinEd.desfazer.push(JSON.stringify(pl.sinotico.elementos));
-    pl.sinotico.elementos = JSON.parse(SinEd.refazer.pop());
+    SinEd.desfazer.push(fotoSinotico(pl));
+    aplicarFotoSinotico(pl, SinEd.refazer.pop());
     SinEd.sel = null; SUP.alterado('sinotico'); sinRedesenhar();
 }
 
@@ -547,32 +555,39 @@ function escolherElemento(pl, oQue) {
 }
 /** Exclui um equipamento inteiro: variáveis, comandos, horímetro, desenho e linhas ligadas. */
 function excluirEquipamento(pl, eqId) {
-    const tags = new Set(pl.tags.filter(t => t.equipId === eqId).map(t => t.id));
-    pl.tags = pl.tags.filter(t => !tags.has(t.id));
+    const tags = pl.tags.filter(t => t.equipId === eqId).map(t => t.id);
     pl.comandos = pl.comandos.filter(c => c.equipId !== eqId);
     pl.equipamentos = pl.equipamentos.filter(e => e.id !== eqId);
     pl.sinotico.elementos = pl.sinotico.elementos.filter(x => x.eq !== eqId || x.s === 'tubo');
-    pl.sinotico.elementos.forEach(x => { if (x.tags) x.tags = x.tags.filter(id => !tags.has(id)); if (tags.has(x.tag)) x.tag = ''; });
-    pl.controladores.forEach(c => { c.entradas = lista(c.entradas).filter(id => !tags.has(id)); c.saidas.forEach(s => { if (tags.has(s.tagId)) s.tagId = ''; }); });
-    limparLigacoes(pl);
-    return tags.size;
+    removerVariaveis(pl, tags);
+    return tags.length;
 }
-/** Excluir no desenho: se o elemento é o único desenho de um equipamento (ou é um sensor), pergunta se apaga as variáveis junto. */
+/** Excluir no desenho: pergunta se as variáveis e comandos ligados ao elemento saem do sistema junto. */
 async function sinExcluirComPergunta(el) {
     const pl = SinEd.pl, S = SIMBOLOS[el.s] || {};
     const eq = el.eq && el.s !== 'tubo' && S.equip && SUP.equipamento(el.eq);
-    const unico = eq && pl.sinotico.elementos.filter(x => x.eq === eq.id && x.s !== 'tubo' && SIMBOLOS[x.s] && SIMBOLOS[x.s].equip).length === 1;
-    const sensorTag = S.sensor && !S.equip && el.tag && SUP.tag(el.tag);
-    if (unico) {
-        const nT = pl.tags.filter(t => t.equipId === eq.id).length, nC = pl.comandos.filter(c => c.equipId === eq.id).length;
-        const tudo = await confirmar(`Excluir "${esc(eq.nome)}"?`, `Apaga o elemento, as ${nT} variável(is), os ${nC} comando(s), os sensores presos a ele e as linhas ligadas. O histórico já gravado continua.`, { botao: 'Excluir tudo', perigo: true });
-        if (!tudo) return;
-        sinGuardarDesfazer();
-        excluirEquipamento(pl, eq.id);
+    const outrosDesenhos = eq ? pl.sinotico.elementos.filter(x => x !== el && x.eq === eq.id && x.s !== 'tubo' && SIMBOLOS[x.s] && SIMBOLOS[x.s].equip).length : 0;
+    // o que é deste elemento: o equipamento inteiro (se é o único desenho dele) ou a variável/comando que ele mostra
+    const tags = eq && !outrosDesenhos ? pl.tags.filter(t => t.equipId === eq.id) : el.tag && SUP.tag(el.tag) && !S.equip ? [SUP.tag(el.tag)] : [];
+    const cmds = eq && !outrosDesenhos ? pl.comandos.filter(c => c.equipId === eq.id) : el.cmd ? pl.comandos.filter(c => c.id === el.cmd && !c.equipId) : [];
+    const nome = eq ? eq.nome : (el.rotulo || (tags[0] && tags[0].nome) || S.nome || 'elemento');
+    if (!tags.length && !cmds.length) {
+        sinGuardarDesfazer(); pl.sinotico.elementos = pl.sinotico.elementos.filter(x => x !== el); limparLigacoes(pl);
     } else {
+        const ids = new Set(tags.map(t => t.id)), usos = usosDasVariaveis(pl, ids);
+        const r = await escolherOpcao(`Excluir "${nome}"?`, `${eq && outrosDesenhos ? '' : ''}Ligado a este elemento: ${tags.length ? `<b>${tags.length} variável(is)</b> (${esc(tags.map(t => t.nome).join(', '))})` : ''}${tags.length && cmds.length ? ' e ' : ''}${cmds.length ? `<b>${cmds.length} comando(s)</b>` : ''}.
+            ${usos.length ? `<br><b>Atenção:</b> usada(s) em ${esc(usos.join(', '))}.` : ''}<br>“Excluir tudo” tira do sistema inteiro; “Só o desenho” mantém as variáveis na planta. Desfazer (Ctrl+Z) recupera, menos o histórico.`,
+            [['desenho', 'Só o desenho', ''], ['tudo', 'Excluir tudo', 'perigo']], { marca: 'Apagar também o histórico gravado', marcado: true });
+        if (!r) return;
         sinGuardarDesfazer();
         pl.sinotico.elementos = pl.sinotico.elementos.filter(x => x !== el);
-        if (sensorTag) pl.tags = pl.tags.filter(t => t !== sensorTag);
+        if (r.escolha === 'tudo') {
+            const idsC = new Set(cmds.map(c => c.id));
+            pl.comandos = pl.comandos.filter(c => !idsC.has(c.id));
+            pl.sinotico.elementos.forEach(x => { if (idsC.has(x.cmd)) x.cmd = ''; });
+            if (eq) { pl.equipamentos = pl.equipamentos.filter(e => e.id !== eq.id); pl.sinotico.elementos = pl.sinotico.elementos.filter(x => x.eq !== eq.id || x.s === 'tubo'); }
+            await excluirVariaveisDoSistema(pl, [...ids], r.marcado);
+        }
         limparLigacoes(pl);
     }
     SinEd.sel = null; SUP.alterado('pl'); sinRedesenhar(); atualizarBarraSinotico();

@@ -189,6 +189,13 @@ async function histImportarEventos(evs) {
     if (novos.length) await _tx(['eventos'], 'readwrite', tx => { const s = tx.objectStore('eventos'); novos.forEach(e => s.add(e)); });
     return novos.length;
 }
+/** Apaga o histórico gravado das variáveis dadas. */
+async function histApagarVariaveis(ids) {
+    for (const g of ids) {
+        await _tx(['amostras'], 'readwrite', tx => { tx.objectStore('amostras').delete(IDBKeyRange.bound([g, -Infinity], [g, Infinity])); });
+        HIST.memoria.delete(g);
+    }
+}
 async function histApagarTudo() {
     await _tx(['amostras', 'eventos', 'meta'], 'readwrite', tx => { tx.objectStore('amostras').clear(); tx.objectStore('eventos').clear(); tx.objectStore('meta').clear(); });
     HIST.memoria.clear();

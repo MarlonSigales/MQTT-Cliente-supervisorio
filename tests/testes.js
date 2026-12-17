@@ -808,3 +808,27 @@ teste('Sinótico: slider cria variável interna, ajusta na faixa com passo e o n
     igual([valorSliderEm(n, tg, 16, el.passo), valorSliderEm(n, tg, 130, el.passo), valorSliderEm(n, tg, 400, el.passo), valorSliderEm(n, tg, 150, el.passo)], [40, 65, 90, 70]);
     SUP.p.plantas = SUP.p.plantas.filter(x => x !== pl);
 });
+
+teste('Excluir variáveis: somem do sistema inteiro (desenho, comandos, cartas, regras, histórico)', async () => {
+    const pl = plantaEmBranco('Excluir'); SUP.p.plantas.push(pl);
+    const T = criarTag({ nome: 'Temperatura', variavel: 'temperatura', tipo: 'temperatura', topico: 'temperatura' }), U = criarTag({ nome: 'Umidade', variavel: 'umidade', tipo: 'umidade', topico: 'umidade' });
+    const C = criarTag({ nome: 'Dobro', origem: 'calc', expr: 'temperatura * 2' });
+    pl.tags.push(T, U, C);
+    pl.comandos.push(criarComando({ id: 'cm1', nome: 'Liga', tagEstado: T.id }));
+    pl.cartasPsicro.push(criarCartaPsicro({ id: 'c1', nome: 'Ar', tT: T.id, tUR: U.id }));
+    const r = criarPublicacao({ id: 'r1', nome: 'Exaustor', topico: 'x', gatilho: 'borda', valorTipo: 'texto', mensagem: 'ON', condicao: 'umidade > 80' }); pl.publicacoes.push(r);
+    pl.sinotico.elementos.push({ id: 'e1', s: 'valor', tag: T.id, x: 0, y: 0 }, { id: 'e2', s: 'slider', tag: U.id, x: 0, y: 0 }, { id: 'e3', s: 'texto', x: 0, y: 0, tags: [T.id, U.id] });
+    garantirVariaveis(pl);
+    igual(usosDasVariaveis(pl, new Set([T.id])), ['equação de "Dobro"']);
+    igual(usosDasVariaveis(pl, new Set([U.id])), ['regra "Exaustor"']);
+    await histImportar([{ g: T.id, t: Date.now() - 60000, v: 20 }, { g: U.id, t: Date.now() - 60000, v: 50 }]);
+    await excluirVariaveisDoSistema(pl, [T.id], true);
+    ok(!pl.tags.some(t => t.id === T.id), 'variável saiu');
+    igual([pl.comandos[0].tagEstado, pl.cartasPsicro[0].tT, pl.cartasPsicro[0].tUR], ['', '', U.id]);
+    igual(pl.sinotico.elementos.map(e => e.id + ':' + (e.tags || []).join(',')), ['e2:', 'e3:' + U.id]);
+    igual([(await histPontos(T.id, 0, Date.now())).length, (await histPontos(U.id, 0, Date.now())).length], [0, 1]);
+    // variável da regra leva a regra; objetivo da carta leva a carta (e a variável irmã)
+    removerVariaveis(pl, [idVarRegra(r), idsObjetivoPsicro(pl.cartasPsicro[0]).t]);
+    igual([pl.publicacoes.length, pl.cartasPsicro.length, pl.tags.filter(t => /^(rg_|ps_)/.test(t.id)).length], [0, 0, 0]);
+    SUP.p.plantas = SUP.p.plantas.filter(x => x !== pl);
+});

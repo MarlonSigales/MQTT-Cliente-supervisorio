@@ -372,6 +372,45 @@ function garantirVariaveisDeRegras(pl) {
         t.nome = pb.nome; t.topico = pb.topico;
     });
 }
+/** Onde as variáveis aparecem em equações, condições e alarmes (para avisar antes de excluir). */
+function usosDasVariaveis(pl, ids) {
+    const nomes = pl.tags.filter(t => ids.has(t.id)).map(t => t.variavel).filter(Boolean);
+    if (!nomes.length) return [];
+    const re = new RegExp('\\b(' + nomes.join('|') + ')\\b'), out = [];
+    pl.tags.forEach(t => { if (!ids.has(t.id) && t.origem === 'calc' && re.test(t.expr || '')) out.push(`equação de "${t.nome}"`); });
+    pl.publicacoes.forEach(r => { if (!ids.has(idVarRegra(r)) && (re.test(r.condicao || '') || re.test(r.valorTipo === 'texto' ? '' : r.expr || ''))) out.push(`regra "${r.nome}"`); });
+    pl.alarmesExtra.forEach(a => { if (re.test(a.expr || '')) out.push(`alarme "${a.nome}"`); });
+    pl.equipamentos.forEach(e => { const h = e.horimetro || {}; if (re.test((h.exprLigado || '') + ' ' + (h.exprTrabalho || ''))) out.push(`horímetro de "${e.nome}"`); });
+    return out;
+}
+/** Tira variáveis do sistema e limpa toda referência a elas: desenho (indicadores, sliders e sensores
+ *  delas somem), comandos, controladores, cartas, horímetros e campos tag*. A variável de uma regra leva a
+ *  regra junto; a do objetivo de uma carta psicrométrica leva a carta. Devolve os ids removidos. */
+function removerVariaveis(pl, idsLista) {
+    const ids = new Set(idsLista);
+    pl.publicacoes = pl.publicacoes.filter(r => !ids.has(idVarRegra(r)));
+    pl.cartasPsicro = (pl.cartasPsicro || []).filter(c => { const o = idsObjetivoPsicro(c); return !ids.has(o.t) && !ids.has(o.ur); });
+    const antes = new Set(pl.tags.map(t => t.id));
+    pl.tags = pl.tags.filter(t => !ids.has(t.id));
+    garantirVariaveis(pl);                                   // some a variável irmã da regra/carta removida
+    pl.tags.forEach(t => antes.delete(t.id)); antes.forEach(id => ids.add(id));
+    pl.sinotico.elementos = pl.sinotico.elementos.filter(x => !(x.tag && ids.has(x.tag) && x.s !== 'tubo' && !(typeof SIMBOLOS !== 'undefined' && SIMBOLOS[x.s] && SIMBOLOS[x.s].equip)));
+    const limpar = o => {
+        if (!o || typeof o !== 'object') return;
+        if (Array.isArray(o)) { o.forEach(limpar); return; }
+        for (const k of Object.keys(o)) {
+            const v = o[k];
+            if (typeof v === 'string' && (k === 'tag' || /^tag[A-Z]/.test(k)) && ids.has(v)) o[k] = '';
+            else if (Array.isArray(v) && (k === 'tags' || k === 'entradas') && v.every(x => typeof x === 'string')) o[k] = v.filter(x => !ids.has(x));
+            else if (v && typeof v === 'object') limpar(v);
+        }
+    };
+    ['comandos', 'controladores', 'equipamentos', 'cartasPsicro', 'sinotico'].forEach(k => limpar(pl[k]));
+    (pl.cartasPsicro || []).forEach(c => ['tT', 'tUR', 'tP'].forEach(k => { if (ids.has(c[k])) c[k] = ''; }));
+    if (typeof limparLigacoes === 'function') limparLigacoes(pl);
+    return [...ids];
+}
+
 function garantirVariaveisPsicro(pl) {
     const ids = new Set(); (pl.cartasPsicro || []).forEach(c => { const o = idsObjetivoPsicro(c); ids.add(o.t); ids.add(o.ur); });
     pl.tags = pl.tags.filter(t => !/^ps_.+_(t|ur)$/.test(t.id) || ids.has(t.id));   // carta excluída: somem as variáveis do objetivo

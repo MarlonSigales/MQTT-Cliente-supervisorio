@@ -8,7 +8,7 @@
 
 'use strict';
 
-const App = { rota: 'inicio', param: '', pagina: null, versao: '20261217h' };
+const App = { rota: 'inicio', param: '', pagina: null, versao: '20261217i' };
 const PAGINAS = {};        // nome → { titulo, render(param) → html, montar?(raiz, param), atualizar?(sujos, forcar) }
 const ACOES = {};          // data-acao → função(botão, evento)
 
@@ -62,6 +62,50 @@ function confirmar(titulo, texto, { botao = 'Confirmar', perigo = false, campo =
     });
 }
 
+/** Janela com várias saídas: botoes = [[chave, texto, 'perigo'|'primario'|'']]; marca = rótulo de uma caixa de
+ *  marcar (opcional). Devolve { escolha, marcado } ou null ao cancelar. */
+function escolherOpcao(titulo, texto, botoes, { marca = '', marcado = true } = {}) {
+    return new Promise(resolve => {
+        const fundo = document.createElement('div'); fundo.className = 'janela-fundo';
+        fundo.innerHTML = `<div class="janela janela-pequena" role="dialog" aria-modal="true" aria-labelledby="jo-t"><h2 id="jo-t">${esc(titulo)}</h2><p>${texto}</p>
+            ${marca ? `<label class="campo-inline"><input type="checkbox" name="marca"${marcado ? ' checked' : ''}> ${marca}</label>` : ''}
+            <div class="janela-rodape"><button type="button" class="btn btn-secondary" data-o="">Cancelar</button>${botoes.map(([k, t, tipo]) => `<button type="button" class="btn ${tipo === 'perigo' ? 'btn-perigo-cheio' : tipo === 'primario' ? 'btn-primary' : 'btn-secondary'}" data-o="${escAttr(k)}">${esc(t)}</button>`).join('')}</div></div>`;
+        document.body.appendChild(fundo);
+        const fim = v => { fundo.remove(); document.removeEventListener('keydown', tecla); resolve(v); };
+        const tecla = e => { if (e.key === 'Escape') fim(null); };
+        document.addEventListener('keydown', tecla);
+        fundo.addEventListener('click', e => {
+            if (e.target === fundo) return fim(null);
+            const b = e.target.closest('[data-o]'); if (!b) return;
+            const m = fundo.querySelector('[name=marca]');
+            fim(b.dataset.o ? { escolha: b.dataset.o, marcado: m ? m.checked : false } : null);
+        });
+        const ult = fundo.querySelectorAll('[data-o]'); ult[ult.length - 1].focus();
+    });
+}
+/** Exclui variáveis do sistema inteiro (config, telas, alarmes ativos e, se pedido, o histórico). */
+async function excluirVariaveisDoSistema(pl, ids, apagarHistorico) {
+    const todos = removerVariaveis(pl, ids);
+    todos.forEach(id => { RT.v.delete(id); RT.calc.delete(id); RT.regs.delete(id); RT.errosCalc.delete(id); });
+    [...ALM.ativos.keys()].forEach(k => { const a = ALM.ativos.get(k); if (a.plId === pl.id && todos.includes(a.alvo)) ALM.ativos.delete(k); });
+    prepararPlanta(pl); SUP.alterado('tag');
+    if (apagarHistorico) await histApagarVariaveis(todos);
+    logar('config', `Excluída(s) ${todos.length} variável(is)${apagarHistorico ? ' e o histórico delas' : ''}`, pl.nome);
+    return todos;
+}
+/** Pergunta e exclui variáveis: mostra onde são usadas e oferece apagar o histórico. */
+async function perguntarExcluirVariaveis(pl, ids, titulo, extra = '') {
+    ids = new Set(ids);
+    const tags = pl.tags.filter(t => ids.has(t.id));
+    const usos = usosDasVariaveis(pl, ids);
+    const donos = [...pl.publicacoes.filter(r => ids.has(idVarRegra(r))).map(r => `a regra "${r.nome}"`), ...(pl.cartasPsicro || []).filter(c => { const o = idsObjetivoPsicro(c); return ids.has(o.t) || ids.has(o.ur); }).map(c => `a carta psicrométrica "${c.nome}"`)];
+    const r = await escolherOpcao(titulo, `${extra}${tags.length ? `Sai(em) do sistema: <b>${esc(tags.map(t => t.nome).join(', '))}</b> — das telas, do desenho, dos gráficos, alarmes, comandos e controladores.` : ''}
+        ${donos.length ? `<br>Leva junto ${esc(donos.join(' e '))}.` : ''}
+        ${usos.length ? `<br><b>Atenção:</b> usada em ${esc(usos.join(', '))} — essas equações vão acusar erro até serem corrigidas.` : ''}`,
+        [['excluir', 'Excluir', 'perigo']], { marca: 'Apagar também o histórico gravado (não dá para desfazer)', marcado: true });
+    if (!r) return null;
+    return excluirVariaveisDoSistema(pl, [...ids], r.marcado);
+}
 /** Comando da tela: chave alterna (com confirmação), setpoint pede o valor, botão confirma. */
 async function acionarComandoTela(pl, cmdId) {
     const cm = pl.comandos.find(c => c.id === cmdId);
