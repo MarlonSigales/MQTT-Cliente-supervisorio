@@ -188,7 +188,11 @@ function criarComando(p = {}) {
 }
 function criarPublicacao(p = {}) {
     return Object.assign({ id: uid('pb'), nome: 'Publicação', topico: '', expr: '', periodoS: 10, ativo: false, retain: false, qos: 0,
-        formato: 'numero', soQuandoMuda: false, condicao: '' }, p);
+        formato: 'numero', soQuandoMuda: false, condicao: '',
+        gatilho: 'periodo',     // periodo: a cada período enquanto a condição vale | borda: uma vez quando a condição fica verdadeira
+        valorTipo: 'equacao',   // equacao: publica o resultado da equação | texto: publica a mensagem fixa
+        mensagem: '',           // mensagem fixa (valorTipo texto), ex.: ON, 1, {"cmd":"liga"}
+        mensagemFalso: '' }, p);   // (borda) mensagem publicada quando a condição volta a ser falsa; vazio = nada
 }
 function criarControlador(p = {}) {
     return Object.assign({

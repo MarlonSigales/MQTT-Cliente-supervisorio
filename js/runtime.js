@@ -326,9 +326,12 @@ function prepararPublicacao(pl, pb, conhecidas) {
     const reg = RT.pubs.get(pb.id) || { acum: 0, ultimo: null };
     RT.errosCalc.delete(pb.id);
     try {
-        const er = conferirExpr(pb.expr, conhecidas) || (pb.condicao ? conferirExpr(pb.condicao, conhecidas) : null);
+        const usaEq = pb.valorTipo !== 'texto';
+        if (pb.gatilho === 'borda' && !String(pb.condicao || '').trim()) throw new Error('preencha a condição (quando a regra dispara)');
+        if (!usaEq && !String(pb.mensagem || '').trim()) throw new Error('preencha a mensagem a publicar');
+        const er = (usaEq ? conferirExpr(pb.expr, conhecidas) : null) || (pb.condicao ? conferirExpr(pb.condicao, conhecidas) : null);
         if (er) throw new Error(er);
-        reg.f = compilar(pb.expr).f; reg.cond = pb.condicao ? compilar(pb.condicao).f : null;
+        reg.f = usaEq ? compilar(pb.expr).f : (() => 0); reg.cond = pb.condicao ? compilar(pb.condicao).f : null;
     } catch (e) { reg.f = null; RT.errosCalc.set(pb.id, e.message); }
     RT.pubs.set(pb.id, reg);
 }
@@ -409,21 +412,51 @@ function cicloPlanta(pl, agora, dt) {
     // 5) controladores e publicações (só com conexão)
     const conectado = estadoConexao(pl.id) === 'conectado';
     pl.controladores.forEach(c => cicloControlador(pl, c, amb, dt, conectado));
-    pl.publicacoes.forEach(pb => {
-        const reg = RT.pubs.get(pb.id);
-        if (!reg || !reg.f || !pb.ativo || !conectado) return;
-        reg.acum += dt;
-        if (reg.acum + 1e-6 < num(pb.periodoS, 10)) return;
-        reg.acum = 0;
-        if (reg.cond) { let ok = 0; try { ok = reg.cond(amb); } catch (e) { ok = 0; } if (!ok) return; }
-        let v; try { v = reg.f(amb); } catch (e) { v = NaN; }
-        if (!Number.isFinite(v)) { RT.errosCalc.set(pb.id, 'resultado não é número (alguma variável sem valor?)'); return; }
-        RT.errosCalc.delete(pb.id);
-        if (pb.soQuandoMuda && reg.ultimo === v) return;
-        reg.ultimo = v;
-        const payload = pb.formato === 'json' ? JSON.stringify({ valor: v, t: new Date().toISOString() }) : String(+v.toPrecision(10));
-        publicar(pl, topicoCompleto(pl, pb.topico), payload, { qos: num(pb.qos, 0), retain: !!pb.retain, tipoLog: 'publicacao', persistir: false }, pb.nome).catch(() => {});
-    });
+    pl.publicacoes.forEach(pb => cicloRegra(pl, pb, amb, dt, conectado));
+}
+
+/** Mensagem da regra: resultado da equação (número ou JSON) ou o texto fixo. null = não publicar. */
+function mensagemDaRegra(pb, reg, amb) {
+    if (pb.valorTipo === 'texto') { reg.v = String(pb.mensagem); return reg.v; }
+    let v; try { v = reg.f(amb); } catch (e) { v = NaN; }
+    if (typeof v === 'boolean') v = v ? 1 : 0;
+    if (!Number.isFinite(v)) { RT.errosCalc.set(pb.id, 'resultado não é número (alguma variável sem valor?)'); return null; }
+    reg.v = v;
+    return pb.formato === 'json' ? JSON.stringify({ valor: v, t: new Date().toISOString() }) : String(+v.toPrecision(10));
+}
+function enviarRegra(pl, pb, reg, payload, motivo) {
+    reg.ultimo = payload; reg.ultT = Date.now(); reg.envios = (reg.envios || 0) + 1;
+    publicar(pl, topicoCompleto(pl, pb.topico), payload, { qos: num(pb.qos, 0), retain: !!pb.retain, tipoLog: 'publicacao', persistir: false }, `${pb.nome}${motivo ? ' — ' + motivo : ''}`).catch(e => RT.errosCalc.set(pb.id, e.message));
+}
+/** Regra / publicação por equação: confere a condição a cada ciclo (1 s) e publica conforme o gatilho. */
+function cicloRegra(pl, pb, amb, dt, conectado) {
+    const reg = RT.pubs.get(pb.id);
+    if (!reg || !reg.f) return;
+    // condição agora (mostrada na tela mesmo com a regra parada)
+    let cond = true;
+    if (reg.cond) { try { cond = !!reg.cond(amb); } catch (e) { cond = false; } }
+    reg.condAgora = reg.cond ? cond : null;
+    if (!pb.ativo || !conectado) { reg.condAnt = undefined; reg.acum = 0; return; }
+    if (pb.gatilho === 'borda') {
+        const antes = reg.condAnt; reg.condAnt = cond;
+        if (cond && antes !== true) {             // ficou verdadeira (ou já estava ao ligar a regra/conectar)
+            const m = mensagemDaRegra(pb, reg, amb); if (m == null) return;
+            RT.errosCalc.delete(pb.id); reg.disparos = (reg.disparos || 0) + 1;
+            enviarRegra(pl, pb, reg, m, 'condição ficou verdadeira');
+        } else if (!cond && antes === true && String(pb.mensagemFalso || '') !== '') {
+            enviarRegra(pl, pb, reg, String(pb.mensagemFalso), 'condição voltou a falsa');
+        }
+        return;
+    }
+    reg.acum += dt;
+    if (reg.acum + 1e-6 < num(pb.periodoS, 10)) return;
+    reg.acum = 0;
+    if (!cond) return;
+    const m = mensagemDaRegra(pb, reg, amb); if (m == null) return;
+    RT.errosCalc.delete(pb.id);
+    if (pb.soQuandoMuda && reg.ultimoV === reg.v) return;
+    reg.ultimoV = reg.v;
+    enviarRegra(pl, pb, reg, m, '');
 }
 
 function cicloControlador(pl, c, amb, dt, conectado) {

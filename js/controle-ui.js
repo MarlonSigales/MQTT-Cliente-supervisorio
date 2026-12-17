@@ -1,14 +1,15 @@
 /**
  * © 2026 Supervisório MQTT — Inova Agro UFPel EMBRAPII. Código aberto; cópias permitidas desde que citadas.
  *
- * PÁGINA CONTROLE: comandos (chaves, setpoints, botões), publicações por equação e controladores discretos
+ * PÁGINA CONTROLE (abas): comandos (chaves, setpoints, botões), regras (conferem variáveis e publicam em tópicos)
+ * e controladores discretos
  * (PID, liga/desliga, C(z), espaço de estados, realimentação de estados com observador), com carga de ganhos por
  * arquivo/MQTT e identificação de 1ª ordem + sintonia SIMC a partir de um degrau no histórico.
  */
 
 'use strict';
 
-const CTL = { pl: null };
+const CTL = { pl: null, aba: 'regras' };
 
 PAGINAS.controle = {
     titulo: 'Controle',
@@ -19,14 +20,15 @@ PAGINAS.controle = {
         CTL.pl = pl.id;
         return `<div class="container">${cabecalho(`${icone('controle')} Controle`, 'Comandos, publicações calculadas e controladores discretos rodando no supervisório (ciclo de 1 s). O controle crítico e rápido deve ficar no CLP/embarcado; aqui ficam referências, malhas lentas e ensaios.',
             `<select id="ctl-planta" aria-label="Planta">${pls.map(p => `<option value="${p.id}"${p === pl ? ' selected' : ''}>${esc(p.nome)}</option>`).join('')}</select>${chipConexao(pl)}`)}
-            <section class="card"><div class="card-topo"><h2>Comandos</h2><button type="button" class="btn btn-secondary btn-sm" data-acao="ctl-cmd-add" data-pl="${pl.id}">${icone('mais')} Comando</button></div>
+            ${abasControle(pl)}
+            ${CTL.aba === 'comandos' ? `<section class="card"><div class="card-topo"><h2>Comandos</h2><button type="button" class="btn btn-secondary btn-sm" data-acao="ctl-cmd-add" data-pl="${pl.id}">${icone('mais')} Comando</button></div>
                 <p class="nota">Chave liga/desliga, setpoint (número com faixa permitida) ou botão. Com "confirmar", a tela pede confirmação antes de publicar. Use a variável de estado (retorno do campo) para a chave mostrar o estado real e não só o último comando.</p>
-                ${pl.comandos.map(c => htmlComando(pl, c)).join('') || '<p class="nota">Nenhum comando.</p>'}</section>
-            <section class="card"><div class="card-topo"><h2>Publicações por equação</h2><button type="button" class="btn btn-secondary btn-sm" data-acao="ctl-pub-add" data-pl="${pl.id}">${icone('mais')} Publicação</button></div>
-                <p class="nota">Calcula uma equação com as variáveis e publica o resultado no tópico a cada período (ex.: aeração automática, setpoint calculado, média para outro sistema). A condição, se preenchida, precisa ser verdadeira para publicar.</p>
-                ${pl.publicacoes.map(p => htmlPublicacao(pl, p)).join('') || '<p class="nota">Nenhuma.</p>'}</section>
-            <section class="card"><div class="card-topo"><h2>Controladores</h2><button type="button" class="btn btn-secondary btn-sm" data-acao="ctl-add" data-pl="${pl.id}">${icone('mais')} Controlador</button></div>
-                ${pl.controladores.map(c => htmlControlador(pl, c)).join('') || '<p class="nota">Nenhum controlador.</p>'}</section></div>`;
+                ${pl.comandos.map(c => htmlComando(pl, c)).join('') || '<p class="nota">Nenhum comando.</p>'}</section>` : ''}
+            ${CTL.aba === 'regras' ? `<section class="card"><div class="card-topo"><h2>Regras: conferir variáveis e publicar em tópicos</h2><button type="button" class="btn btn-secondary btn-sm" data-acao="ctl-pub-add" data-pl="${pl.id}">${icone('mais')} Regra</button></div>
+                <p class="nota"><b>Quando</b> a condição sobre as variáveis acontece, <b>publica</b> uma mensagem (texto fixo ou resultado de equação) no tópico. Dispara <b>uma vez</b> quando a condição fica verdadeira (e, se quiser, outra mensagem quando volta a falsa) ou <b>a cada período</b> enquanto ela vale. As regras ficam listadas aqui com o estado ao vivo; clique numa regra para editar. Rodam com o supervisório aberto e a planta conectada.</p>
+                ${pl.publicacoes.map(p => htmlPublicacao(pl, p)).join('') || '<p class="nota">Nenhuma regra. Exemplo: quando <code>umidade &gt; 80</code>, publicar <code>ON</code> em <code>exaustor/cmd</code>; ao voltar, publicar <code>OFF</code>.</p>'}</section>` : ''}
+            ${CTL.aba === 'controladores' ? `<section class="card"><div class="card-topo"><h2>Controladores</h2><button type="button" class="btn btn-secondary btn-sm" data-acao="ctl-add" data-pl="${pl.id}">${icone('mais')} Controlador</button></div>
+                ${pl.controladores.map(c => htmlControlador(pl, c)).join('') || '<p class="nota">Nenhum controlador.</p>'}</section>` : ''}</div>`;
     },
     montar(raiz) { $('#ctl-planta', raiz).addEventListener('change', e => { location.hash = '#/controle/' + e.target.value; }); },
     atualizar(s, forcar) {
@@ -36,7 +38,7 @@ PAGINAS.controle = {
             const n = $(`[data-ctlest="${c.id}"]`); if (!n) return;
             n.innerHTML = estadoControladorHtml(pl, c);
         });
-        pl.publicacoes.forEach(p => { const n = $(`[data-pubest="${p.id}"]`); if (n) { const r = RT.pubs.get(p.id); n.innerHTML = RT.errosCalc.get(p.id) ? `<span class="falta">✗ ${esc(RT.errosCalc.get(p.id))}</span>` : r && r.ultimo != null ? `último enviado: <b>${formatarNumero(r.ultimo, 3)}</b>` : p.ativo ? 'aguardando o período' : 'parada'; } });
+        pl.publicacoes.forEach(p => { const n = $(`[data-pubest="${p.id}"]`); if (n) n.innerHTML = estadoRegraHtml(pl, p); });
     }
 };
 
@@ -56,19 +58,47 @@ function htmlComando(pl, c) {
             <label class="campo-inline"><input type="checkbox" data-ref="cmd:${c.id}.confirmar"${c.confirmar ? ' checked' : ''}> Pedir confirmação</label>
         </div><div class="botoes"><button type="button" class="btn btn-danger btn-sm" data-acao="ctl-cmd-del" data-pl="${pl.id}" data-id="${c.id}">${icone('lixo')} Excluir</button></div></details>`;
 }
+function abasControle(pl) {
+    const abas = [['regras', 'Regras (publicar em tópico)', pl.publicacoes.length], ['comandos', 'Comandos', pl.comandos.length], ['controladores', 'Controladores', pl.controladores.length]];
+    return `<div class="abas" role="tablist">${abas.map(([k, n, q]) => `<button type="button" role="tab" class="aba${CTL.aba === k ? ' ativa' : ''}" aria-selected="${CTL.aba === k}" data-acao="ctl-aba" data-aba="${k}">${n} (${q})</button>`).join('')}</div>`;
+}
+/** Frase legível da regra: QUANDO … → PUBLICA … EM … */
+function resumoRegra(pl, p) {
+    const cond = String(p.condicao || '').trim();
+    const quando = p.gatilho === 'borda' ? `Quando <code>${esc(cond || '?')}</code> ficar verdadeira` : cond ? `A cada ${num(p.periodoS, 10)} s, se <code>${esc(cond)}</code>` : `A cada ${num(p.periodoS, 10)} s`;
+    const msg = p.valorTipo === 'texto' ? `<code>${esc(p.mensagem || '?')}</code>` : `o valor de <code>${esc(p.expr || '?')}</code>`;
+    const volta = p.gatilho === 'borda' && String(p.mensagemFalso || '') !== '' ? `; ao voltar a falsa, publica <code>${esc(p.mensagemFalso)}</code>` : '';
+    return `${quando} → publica ${msg} em <code>${esc(topicoCompleto(pl, p.topico) || '?')}</code>${volta}`;
+}
+function estadoRegraHtml(pl, p) {
+    const r = RT.pubs.get(p.id) || {}, er = RT.errosCalc.get(p.id);
+    const partes = [];
+    if (er) partes.push(`<span class="falta">${icone('alarmes')} ${esc(er)}</span>`);
+    if (r.condAgora != null) partes.push(`condição agora: <b class="${r.condAgora ? 'ok-txt' : ''}">${r.condAgora ? 'verdadeira' : 'falsa'}</b>`);
+    partes.push(r.ultT ? `último envio: <b>${esc(String(r.ultimo).slice(0, 40))}</b> às ${horaCurta(r.ultT)} (${r.envios} nesta sessão)` : p.ativo ? (estadoConexao(pl.id) === 'conectado' ? 'aguardando a condição' : 'parada: planta sem conexão') : 'regra desligada');
+    return partes.join(' · ');
+}
 function htmlPublicacao(pl, p) {
-    return `<div class="linha-pub">
-        <label class="campo-inline"><input type="checkbox" data-ref="pub:${p.id}.ativo"${p.ativo ? ' checked' : ''}> Ativa</label>
+    const borda = p.gatilho === 'borda', texto = p.valorTipo === 'texto';
+    return `<details class="linha-var linha-regra" data-abre="${p.id}"${CFG.abertos.has(p.id) ? ' open' : ''}>
+        <summary><span class="lv-ico">${icone('play')}</span><span class="lv-nome"><b>${esc(p.nome)}</b><small>${resumoRegra(pl, p)}</small><small data-pubest="${p.id}">${estadoRegraHtml(pl, p)}</small></span>
+            <span class="selo ${p.ativo ? 'selo-ok' : ''}">${p.ativo ? 'ligada' : 'desligada'}</span></summary>
         <div class="grade-campos">
-            <label>Nome <input type="text" data-ref="pub:${p.id}.nome" value="${escAttr(p.nome)}"></label>
-            <label>Tópico <input type="text" data-ref="pub:${p.id}.topico" value="${escAttr(p.topico)}" spellcheck="false"><small>${esc(topicoCompleto(pl, p.topico))}</small></label>
-            <label class="campo largo">Equação (valor publicado) <input type="text" data-ref="pub:${p.id}.expr" data-expr-pl="${pl.id}" value="${escAttr(p.expr)}" spellcheck="false"><small class="expr-conf"></small></label>
-            <label class="campo largo">Só publicar se (opcional) <input type="text" data-ref="pub:${p.id}.condicao" data-expr-pl="${pl.id}" value="${escAttr(p.condicao)}" spellcheck="false"><small class="expr-conf"></small></label>
-            <label>A cada (s) <input type="number" min="1" data-ref="pub:${p.id}.periodoS" value="${p.periodoS}"></label>
-            <label>Formato <select data-ref="pub:${p.id}.formato"><option value="numero"${p.formato === 'numero' ? ' selected' : ''}>número</option><option value="json"${p.formato === 'json' ? ' selected' : ''}>JSON {"valor", "t"}</option></select></label>
-            <label class="campo-inline"><input type="checkbox" data-ref="pub:${p.id}.soQuandoMuda"${p.soQuandoMuda ? ' checked' : ''}> Só quando o valor muda</label>
+            <label class="campo-inline"><input type="checkbox" data-ref="pub:${p.id}.ativo"${p.ativo ? ' checked' : ''} data-rerender> Regra ligada</label>
+            <label>Nome <input type="text" data-ref="pub:${p.id}.nome" value="${escAttr(p.nome)}" data-rerender></label>
+            <label>Dispara <select data-ref="pub:${p.id}.gatilho" data-rerender><option value="borda"${borda ? ' selected' : ''}>uma vez, quando a condição fica verdadeira</option><option value="periodo"${borda ? '' : ' selected'}>a cada período, enquanto a condição vale</option></select></label>
+            <label class="campo largo">${borda ? 'Condição (quando)' : 'Só publicar se (opcional)'} <input type="text" data-ref="pub:${p.id}.condicao" data-expr-pl="${pl.id}" value="${escAttr(p.condicao)}" spellcheck="false" placeholder="ex.: umidade > 80" data-rerender><small class="expr-conf"></small></label>
+            ${borda ? '' : `<label>A cada (s) <input type="number" min="1" data-ref="pub:${p.id}.periodoS" value="${p.periodoS}" data-rerender></label>`}
+            <label>Tópico <input type="text" data-ref="pub:${p.id}.topico" value="${escAttr(p.topico)}" spellcheck="false" data-rerender><small>${esc(topicoCompleto(pl, p.topico))}</small></label>
+            <label>Publica <select data-ref="pub:${p.id}.valorTipo" data-rerender><option value="texto"${texto ? ' selected' : ''}>mensagem fixa (texto)</option><option value="equacao"${texto ? '' : ' selected'}>resultado de uma equação</option></select></label>
+            ${texto ? `<label>Mensagem <input type="text" data-ref="pub:${p.id}.mensagem" value="${escAttr(p.mensagem)}" spellcheck="false" placeholder="ex.: ON, 1, {&quot;cmd&quot;:&quot;liga&quot;}" data-rerender></label>`
+                : `<label class="campo largo">Equação (valor publicado) <input type="text" data-ref="pub:${p.id}.expr" data-expr-pl="${pl.id}" value="${escAttr(p.expr)}" spellcheck="false" data-rerender><small class="expr-conf"></small></label>
+                   <label>Formato <select data-ref="pub:${p.id}.formato"><option value="numero"${p.formato === 'numero' ? ' selected' : ''}>número</option><option value="json"${p.formato === 'json' ? ' selected' : ''}>JSON {"valor", "t"}</option></select></label>`}
+            ${borda ? `<label>Ao voltar a falsa, publicar (opcional) <input type="text" data-ref="pub:${p.id}.mensagemFalso" value="${escAttr(p.mensagemFalso)}" spellcheck="false" placeholder="ex.: OFF" data-rerender></label>`
+                : `<label class="campo-inline"><input type="checkbox" data-ref="pub:${p.id}.soQuandoMuda"${p.soQuandoMuda ? ' checked' : ''}> Só quando o valor muda</label>`}
+            <label>QoS <select data-ref="pub:${p.id}.qos" data-tipo="num"><option value="0"${+p.qos === 0 ? ' selected' : ''}>0</option><option value="1"${+p.qos === 1 ? ' selected' : ''}>1</option><option value="2"${+p.qos === 2 ? ' selected' : ''}>2</option></select></label>
             <label class="campo-inline"><input type="checkbox" data-ref="pub:${p.id}.retain"${p.retain ? ' checked' : ''}> Reter (retain)</label>
-        </div><div class="botoes"><small data-pubest="${p.id}"></small><button type="button" class="btn btn-danger btn-sm" data-acao="ctl-pub-del" data-pl="${pl.id}" data-id="${p.id}">${icone('lixo')}</button></div></div>`;
+        </div><div class="botoes"><button type="button" class="btn btn-secondary btn-sm" data-acao="ctl-pub-testar" data-pl="${pl.id}" data-id="${p.id}">${icone('play')} Publicar agora (teste)</button><button type="button" class="btn btn-danger btn-sm" data-acao="ctl-pub-del" data-pl="${pl.id}" data-id="${p.id}">${icone('lixo')} Excluir</button></div></details>`;
 }
 
 function camposParams(c) {
@@ -139,8 +169,16 @@ function plDoCtl(id) { return SUP.p.plantas.find(pl => pl.controladores.some(x =
 Object.assign(ACOES, {
     'ctl-cmd-add': b => { const pl = SUP.planta(b.dataset.pl); const c = criarComando({ nome: 'Novo comando', topico: 'cmd/novo' }); pl.comandos.push(c); CFG.abertos.add(c.id); SUP.alterado('cmd'); renderPagina(true); },
     'ctl-cmd-del': async b => { const pl = SUP.planta(b.dataset.pl); if (!(await confirmar('Excluir comando?', '', { botao: 'Excluir', perigo: true }))) return; pl.comandos = pl.comandos.filter(x => x.id !== b.dataset.id); SUP.alterado('cmd'); renderPagina(true); },
-    'ctl-pub-add': b => { const pl = SUP.planta(b.dataset.pl); pl.publicacoes.push(criarPublicacao({ nome: 'Nova publicação', topico: 'calc/novo' })); SUP.alterado('pub'); renderPagina(true); },
-    'ctl-pub-del': b => { const pl = SUP.planta(b.dataset.pl); pl.publicacoes = pl.publicacoes.filter(x => x.id !== b.dataset.id); SUP.alterado('pub'); renderPagina(true); },
+    'ctl-aba': b => { CTL.aba = b.dataset.aba; renderPagina(true); },
+    'ctl-pub-add': b => { const pl = SUP.planta(b.dataset.pl); const r = criarPublicacao({ nome: 'Nova regra', topico: 'cmd/novo', gatilho: 'borda', valorTipo: 'texto', mensagem: 'ON', mensagemFalso: 'OFF', qos: 1 }); pl.publicacoes.push(r); CFG.abertos.add(r.id); SUP.alterado('pub'); renderPagina(true); },
+    'ctl-pub-del': async b => { const pl = SUP.planta(b.dataset.pl); if (!(await confirmar('Excluir regra?', '', { botao: 'Excluir', perigo: true }))) return; pl.publicacoes = pl.publicacoes.filter(x => x.id !== b.dataset.id); SUP.alterado('pub'); renderPagina(true); },
+    'ctl-pub-testar': b => {
+        const pl = SUP.planta(b.dataset.pl), p = pl.publicacoes.find(x => x.id === b.dataset.id), reg = RT.pubs.get(p.id);
+        if (estadoConexao(pl.id) !== 'conectado') throw new Error('a planta está sem conexão');
+        if (!reg || !reg.f) throw new Error(RT.errosCalc.get(p.id) || 'a regra tem erro');
+        const m = mensagemDaRegra(p, reg, ambientePlanta(pl)); if (m == null) throw new Error(RT.errosCalc.get(p.id) || 'sem valor para publicar');
+        enviarRegra(pl, p, reg, m, 'teste manual'); avisar(`Publicado "${m}" em ${topicoCompleto(pl, p.topico)}.`, 'ok');
+    },
     'ctl-add': b => { const pl = SUP.planta(b.dataset.pl); const c = criarControlador({ nome: 'Novo controlador', entradas: pl.tags[0] ? [pl.tags[0].id] : [] }); pl.controladores.push(c); CFG.abertos.add(c.id); SUP.alterado('ctl'); renderPagina(true); },
     'ctl-del': async b => { const pl = SUP.planta(b.dataset.pl); if (!(await confirmar('Excluir controlador?', '', { botao: 'Excluir', perigo: true }))) return; pl.controladores = pl.controladores.filter(x => x.id !== b.dataset.id); SUP.alterado('ctl'); renderPagina(true); },
     'ctl-recompilar': () => { renderPagina(true); },

@@ -739,3 +739,24 @@ teste('Servidor agrícola: detecção pelo SERVIDOR/info, resposta casada pelo i
     window.RESULTADO_TESTES = { total: TESTES.length, falhas };
     window.guardarAcumuladores = _guardar;
 })();
+
+teste('Regras: disparo na borda (ON ao ficar verdadeira, OFF ao voltar) e por período com equação', async () => {
+    const pl = plantaEmBranco('Regras'); pl.conexao.tipo = 'simulado';
+    const t = criarTag({ nome: 'Umidade', variavel: 'umidade', topico: 'umidade' }); pl.tags.push(t); garantirVariaveis(pl);
+    const r = criarPublicacao({ nome: 'Exaustor', topico: 'exaustor/cmd', gatilho: 'borda', valorTipo: 'texto', mensagem: 'ON', mensagemFalso: 'OFF', condicao: 'umidade > 80', ativo: true });
+    const q = criarPublicacao({ nome: 'Dobro', topico: 'calc/dobro', periodoS: 2, expr: 'umidade * 2', ativo: true, soQuandoMuda: true });
+    pl.publicacoes.push(r, q);
+    prepararPublicacao(pl, r, variaveisConhecidas(pl)); prepararPublicacao(pl, q, variaveisConhecidas(pl));
+    const env = []; const orig = window.publicar; window.publicar = async (p, top, m) => { env.push([top, m]); };
+    try {
+        let u = 50; const amb = n => (n === 'umidade' ? u : undefined);
+        const passo = () => { cicloRegra(pl, r, amb, 1, true); cicloRegra(pl, q, amb, 1, true); };
+        passo(); passo();                 // 2 s: Dobro publica 100; regra falsa
+        u = 85; passo(); passo();         // fica verdadeira: ON uma vez; Dobro 170
+        passo(); passo();                 // continua verdadeira: nada novo da regra; Dobro igual não repete
+        u = 70; passo(); passo();         // volta a falsa: OFF; Dobro 140
+        igual(env.filter(e => e[0] === 'exaustor/cmd').map(e => e[1]), ['ON', 'OFF']);
+        igual(env.filter(e => e[0] === 'calc/dobro').map(e => e[1]), ['100', '170', '140']);
+        igual(RT.pubs.get(r.id).condAgora, false);
+    } finally { window.publicar = orig; }
+});
