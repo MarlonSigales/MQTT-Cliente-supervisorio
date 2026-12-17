@@ -1,5 +1,5 @@
 /**
- * © 2026 Supervisório MQTT — Inova Agro UFPel EMBRAPII. Código aberto; cópias permitidas desde que citadas.
+ * © 2026 Supervisório MQTT — InstAgri, Laboratório de Instrumentação Agrícola (Engenharia Agrícola, UFPel). Código aberto; cópias permitidas desde que citadas.
  *
  * MODELOS PRONTOS ("meio prontos"): cada um monta a planta inteira — áreas, equipamentos, variáveis com tópicos,
  * limites de alarme, comandos, horímetros, equações (potência, ponto de orvalho, energia), controladores, sinótico e a

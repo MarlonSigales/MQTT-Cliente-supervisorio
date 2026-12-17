@@ -1,5 +1,5 @@
 /**
- * © 2026 Supervisório MQTT — Inova Agro UFPel EMBRAPII. Código aberto; cópias permitidas desde que citadas.
+ * © 2026 Supervisório MQTT — InstAgri, Laboratório de Instrumentação Agrícola (Engenharia Agrícola, UFPel). Código aberto; cópias permitidas desde que citadas.
  *
  * HISTÓRICO NO NAVEGADOR (IndexedDB) — amostras das variáveis, eventos (log, alarmes, comandos, horímetros) e marcas
  * de envio para a nuvem. A cópia permanente fica na nuvem da equipe (MEGA, nuvem.js): um arquivo por planta e por dia.

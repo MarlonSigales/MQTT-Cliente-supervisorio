@@ -1,5 +1,5 @@
 /**
- * © 2026 Supervisório MQTT — Inova Agro UFPel EMBRAPII. Código aberto; cópias permitidas desde que citadas.
+ * © 2026 Supervisório MQTT — InstAgri, Laboratório de Instrumentação Agrícola (Engenharia Agrícola, UFPel). Código aberto; cópias permitidas desde que citadas.
  *
  * Testes automáticos: equações e matrizes, MQTT (pacotes e tópicos), leitura das mensagens, controladores e
  * identificação, alarmes (ISA-18.2), modelos prontos (todas as equações compilam), simulação, histórico (IndexedDB),
@@ -745,7 +745,9 @@ teste('Regras: disparo na borda (ON ao ficar verdadeira, OFF ao voltar) e por pe
     const t = criarTag({ nome: 'Umidade', variavel: 'umidade', topico: 'umidade' }); pl.tags.push(t); garantirVariaveis(pl);
     const r = criarPublicacao({ nome: 'Exaustor', topico: 'exaustor/cmd', gatilho: 'borda', valorTipo: 'texto', mensagem: 'ON', mensagemFalso: 'OFF', condicao: 'umidade > 80', ativo: true });
     const q = criarPublicacao({ nome: 'Dobro', topico: 'calc/dobro', periodoS: 2, expr: 'umidade * 2', ativo: true, soQuandoMuda: true });
-    pl.publicacoes.push(r, q);
+    pl.publicacoes.push(r, q); garantirVariaveis(pl);
+    const vr = pl.tags.find(x => x.id === idVarRegra(r)), vq = pl.tags.find(x => x.id === idVarRegra(q));
+    ok(vr && vr.origem === 'regra' && vr.variavel === 'exaustor' && vq.variavel === 'dobro', 'cada regra vira variável');
     prepararPublicacao(pl, r, variaveisConhecidas(pl)); prepararPublicacao(pl, q, variaveisConhecidas(pl));
     const env = []; const orig = window.publicar; window.publicar = async (p, top, m) => { env.push([top, m]); };
     try {
@@ -758,5 +760,8 @@ teste('Regras: disparo na borda (ON ao ficar verdadeira, OFF ao voltar) e por pe
         igual(env.filter(e => e[0] === 'exaustor/cmd').map(e => e[1]), ['ON', 'OFF']);
         igual(env.filter(e => e[0] === 'calc/dobro').map(e => e[1]), ['100', '170', '140']);
         igual(RT.pubs.get(r.id).condAgora, false);
+        igual([valorTag(vr.id), valorTag(vq.id)], [0, 140]);   // OFF → 0; último valor publicado
+        pl.publicacoes = [q]; garantirVariaveis(pl);
+        ok(!pl.tags.some(x => x.id === vr.id) && pl.tags.some(x => x.id === vq.id), 'regra excluída leva a variável junto');
     } finally { window.publicar = orig; }
 });

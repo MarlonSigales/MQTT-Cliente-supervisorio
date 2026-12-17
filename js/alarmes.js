@@ -1,5 +1,5 @@
 /**
- * © 2026 Supervisório MQTT — Inova Agro UFPel EMBRAPII. Código aberto; cópias permitidas desde que citadas.
+ * © 2026 Supervisório MQTT — InstAgri, Laboratório de Instrumentação Agrícola (Engenharia Agrícola, UFPel). Código aberto; cópias permitidas desde que citadas.
  *
  * ALARMES E AVISOS — ciclo de vida da ISA-18.2 / IEC 62682:
  *   normal → ATIVO não reconhecido (pisca) → ATIVO reconhecido → normal

@@ -1,5 +1,5 @@
 /**
- * © 2026 Supervisório MQTT — Inova Agro UFPel EMBRAPII. Código aberto; cópias permitidas desde que citadas.
+ * © 2026 Supervisório MQTT — InstAgri, Laboratório de Instrumentação Agrícola (Engenharia Agrícola, UFPel). Código aberto; cópias permitidas desde que citadas.
  *
  * PÁGINAS DE OPERAÇÃO: visão geral, painel da planta, sinótico, gráficos, alarmes, logs/MQTT e horímetros.
  * Regra de tela (ISA-101): valores em texto escuro sobre fundo neutro; cor só para alarme e estado anormal;
@@ -129,7 +129,7 @@ function htmlComecar(compacto = false) {
         ${compacto ? '' : '<h2>Comece por um modelo pronto</h2><p class="nota">Os modelos já trazem áreas, equipamentos, variáveis com tópicos, alarmes, horímetros, equações, controle, sinótico e uma simulação para testar sem broker. Depois é só apontar para o seu broker e trocar os tópicos.</p>'}
         <div class="exemplo-destaque">
             <div><span class="selo">Exemplo</span><h3>${esc(MODELOS_PRONTOS.ubg_arroz.nome.replace(/ \(.*\)$/, ''))}</h3><p>${esc(MODELOS_PRONTOS.ubg_arroz.resumo)}</p>
-                <p class="nota">No broker público, cada exemplo ganha um prefixo próprio (ex.: <code>inovaagro/ubg_arroz/a1b2</code>); qualquer cliente MQTT pode ver e comandar publicando em <code>…/status/get</code> para listar todos os tópicos.</p></div>
+                <p class="nota">No broker público, cada exemplo ganha um prefixo próprio (ex.: <code>instagri/ubg_arroz/a1b2</code>); qualquer cliente MQTT pode ver e comandar publicando em <code>…/status/get</code> para listar todos os tópicos.</p></div>
             <div class="botoes"><button type="button" class="btn btn-primary" data-acao="usar-modelo" data-modelo="ubg_arroz">${icone('conectar')} Abrir no broker.emqx.io</button>
                 <button type="button" class="btn btn-secondary" data-acao="usar-modelo" data-modelo="ubg_arroz" data-modo="simulado">Abrir sem internet (simulação)</button></div></div>
         <div class="comecar-opcoes">

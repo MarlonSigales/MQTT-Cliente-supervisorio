@@ -1,5 +1,5 @@
 /**
- * © 2026 Supervisório MQTT — Inova Agro UFPel EMBRAPII. Código aberto; cópias permitidas desde que citadas.
+ * © 2026 Supervisório MQTT — InstAgri, Laboratório de Instrumentação Agrícola (Engenharia Agrícola, UFPel). Código aberto; cópias permitidas desde que citadas.
  *
  * ENTRADAS E SAÍDAS (PORTAS) DOS SÍMBOLOS E LIGAÇÕES TIPADAS.
  * Cada símbolo tem portas de um tipo: material (grão/sólido), ar (ar e gases), líquido (água, leite, óleo), vapor,

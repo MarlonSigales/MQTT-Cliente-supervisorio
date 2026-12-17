@@ -1,5 +1,5 @@
 /**
- * © 2026 Supervisório MQTT — Inova Agro UFPel EMBRAPII. Código aberto; cópias permitidas desde que citadas.
+ * © 2026 Supervisório MQTT — InstAgri, Laboratório de Instrumentação Agrícola (Engenharia Agrícola, UFPel). Código aberto; cópias permitidas desde que citadas.
  *
  * SECAGEM POR LOTE: início e fim de cada carga do secador (à mão ou automático pelo ventilador), e o resumo do lote a
  * partir do histórico: umidade média de entrada e de saída, massa (integral da vazão ou informada), água evaporada,
@@ -106,7 +106,7 @@ function relatorioLoteHtml(pl, l) {
         <h1>${esc(l.nome)}</h1><p>${esc(pl.nome)} · ${esc(SUP.p.relatorio.empresa || '')} · ${new Date(l.inicio).toLocaleString('pt-BR')} até ${l.fim ? new Date(l.fim).toLocaleString('pt-BR') : 'em andamento'}</p>
         <table>${linhasResumo(r).map(([a, b]) => `<tr><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join('')}</table>
         ${l.obs ? `<p style="margin-top:16px">Observações: ${esc(l.obs)}</p>` : ''}
-        <footer>Massa seca = massa úmida × (100 − U entrada) / (100 − U saída), umidade em base úmida. Gerado pelo Supervisório MQTT em ${new Date().toLocaleString('pt-BR')}. © 2026 Supervisório MQTT — Inova Agro UFPel EMBRAPII.</footer>
+        <footer>Massa seca = massa úmida × (100 − U entrada) / (100 − U saída), umidade em base úmida. Gerado pelo Supervisório MQTT em ${new Date().toLocaleString('pt-BR')}. © 2026 Supervisório MQTT — InstAgri, Laboratório de Instrumentação Agrícola (Engenharia Agrícola, UFPel).</footer>
         <script>window.onload=()=>window.print()</script></body></html>`;
 }
 function csvLotes(pl) {

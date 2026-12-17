@@ -1,5 +1,5 @@
 /**
- * © 2026 Supervisório MQTT — Inova Agro UFPel EMBRAPII. Código aberto; cópias permitidas desde que citadas.
+ * © 2026 Supervisório MQTT — InstAgri, Laboratório de Instrumentação Agrícola (Engenharia Agrícola, UFPel). Código aberto; cópias permitidas desde que citadas.
  *
  * HISTÓRICO DO AGENTE (Node): a mesma interface de js/historico.js, mas em memória (últimos dias) e gravado em disco
  * no mesmo formato da nuvem: um ZIP por planta e por dia (amostras.csv, eventos.csv, variaveis.json), que o supervisório

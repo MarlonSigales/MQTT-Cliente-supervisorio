@@ -1,6 +1,6 @@
 # Planta virtual (o "campo" de mentira)
 
-© 2026 Supervisório MQTT — Inova Agro UFPel EMBRAPII. Código aberto; cópias permitidas desde que citadas.
+© 2026 Supervisório MQTT — InstAgri, Laboratório de Instrumentação Agrícola (Engenharia Agrícola, UFPel). Código aberto; cópias permitidas desde que citadas.
 
 Faz o papel dos CLPs e sensores num broker MQTT de verdade: publica as medidas, segue os comandos (liga/desliga com
 retorno de estado, setpoints) e responde ao **status**.
@@ -8,13 +8,13 @@ retorno de estado, setpoints) e responde ao **status**.
 ## No navegador
 Início → **Exemplo: UBG de arroz completa → Abrir no broker.emqx.io**. O supervisório conecta em
 `wss://broker.emqx.io:8084/mqtt` e um segundo cliente (a planta virtual) publica com um prefixo próprio
-(ex.: `inovaagro/ubg_arroz/a1b2`). A planta virtual só roda enquanto a página está aberta.
+(ex.: `instagri/ubg_arroz/a1b2`). A planta virtual só roda enquanto a página está aberta.
 
 ## Sem navegador (24 h, num PC ou Raspberry Pi)
 Precisa só do Node.js 22 ou mais novo (nada para instalar):
 
-    node campo/planta-virtual.js --prefixo inovaagro/ubg_arroz/minha
-    node campo/planta-virtual.js --url wss://broker.emqx.io:8084/mqtt --prefixo inovaagro/ubg_arroz/minha --periodo 2
+    node campo/planta-virtual.js --prefixo instagri/ubg_arroz/minha
+    node campo/planta-virtual.js --url wss://broker.emqx.io:8084/mqtt --prefixo instagri/ubg_arroz/minha --periodo 2
     node campo/planta-virtual.js --planta meu-projeto.json        (qualquer planta com planta virtual)
 
 No supervisório, use o mesmo broker e o mesmo prefixo (Configurar → Conexão) com a opção "Rodar a planta virtual

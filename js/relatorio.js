@@ -1,5 +1,5 @@
 /**
- * © 2026 Supervisório MQTT — Inova Agro UFPel EMBRAPII. Código aberto; cópias permitidas desde que citadas.
+ * © 2026 Supervisório MQTT — InstAgri, Laboratório de Instrumentação Agrícola (Engenharia Agrícola, UFPel). Código aberto; cópias permitidas desde que citadas.
  *
  * RELATÓRIOS DO PERÍODO — mesmo design dos relatórios do Gestão de Projetos, QFD e Projeto Conceitual (capa pontilhada
  * com os quadrados verde e limão, títulos numerados com linha limão, tabelas de cabeçalho verde). Um só gerador para a
@@ -199,11 +199,11 @@ function corpoRelatorioSup(d, o, recurso = n => 'img/' + n) {
     const periodoTxt = `${new Date(d.t0).toLocaleString('pt-BR')} a ${new Date(d.t1).toLocaleString('pt-BR')}`;
     const capa = `<div class="capa">
         ${recurso('relatorio-fundo-capa.png') ? `<img class="fundo" src="${escAttr(recurso('relatorio-fundo-capa.png'))}" alt="">` : ''}
-        <div class="capa-logos">${logo('logo-inovaagro.png', 'Inova Agro')}${logo('logo-nimeq.png', 'NIMEq')}${logo('logo-instagri.png', 'InstAgri')}</div>
+        <div class="capa-logos">${logo('logo-instagri.png', 'InstAgri')}</div>
         <div class="capa-centro"><p class="capa-tipo">Relatório de<br>operação</p><h1>${esc(SUP.p.nome)}</h1>
             <p><b>Período:</b> ${esc(periodoTxt)}</p><p><b>Plantas:</b> ${esc(d.plantas.map(P => P.pl.nome).join(', '))}</p>
             ${R.empresa ? `<p><b>Empresa:</b> ${esc(R.empresa)}</p>` : ''}${R.responsavel ? `<p><b>Responsável:</b> ${esc(R.responsavel)}</p>` : ''}</div>
-        <div class="capa-rodape"><p>${new Date().toLocaleDateString('pt-BR')}</p><small>Supervisório MQTT — Inova Agro UFPel EMBRAPII</small></div></div>`;
+        <div class="capa-rodape"><p>${new Date().toLocaleDateString('pt-BR')}</p><small>Supervisório MQTT — InstAgri, Laboratório de Instrumentação Agrícola (Engenharia Agrícola, UFPel)</small></div></div>`;
     const horasTot = d.plantas.reduce((s, P) => s + P.horas.reduce((a, x) => a + x.h.trabalhando, 0), 0);
     const vazioTot = d.plantas.reduce((s, P) => s + P.horas.reduce((a, x) => a + x.h.vazio, 0), 0);
     const kwh = d.plantas.reduce((s, P) => s + P.energia.filter(e => /total|consumida/i.test(e.nome) || e.fonte === 'contador').reduce((a, e) => a + e.kwh, 0), 0);
@@ -332,7 +332,7 @@ Object.assign(ACOES, {
         if (!REL.dados) await gerarRelatorio();
         // logos embutidos para o arquivo abrir sozinho
         const embutir = async n => { try { const b = await (await fetch('img/' + n)).blob(); return await new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); }); } catch (e) { return ''; } };
-        const mapa = {}; for (const n of ['logo-inovaagro.png', 'logo-nimeq.png', 'logo-instagri.png', 'relatorio-fundo-capa.png']) mapa[n] = await embutir(n);
+        const mapa = {}; for (const n of ['logo-instagri.png', 'relatorio-fundo-capa.png']) mapa[n] = await embutir(n);
         baixarArquivo(new Blob([documentoRelatorioSup(REL.dados, REL.o, n => mapa[n] || '')], { type: 'text/html' }), `relatorio-${nomeSeguro(SUP.p.nome)}-${diaISO(REL.o.t0)}.html`);
     },
     'rel-csv': async () => {

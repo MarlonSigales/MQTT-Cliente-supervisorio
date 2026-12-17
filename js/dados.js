@@ -1,5 +1,5 @@
 /**
- * © 2026 Supervisório MQTT — Inova Agro UFPel EMBRAPII. Código aberto; cópias permitidas desde que citadas.
+ * © 2026 Supervisório MQTT — InstAgri, Laboratório de Instrumentação Agrícola (Engenharia Agrícola, UFPel). Código aberto; cópias permitidas desde que citadas.
  *
  * MODELO DE DADOS: projeto → plantas → áreas → equipamentos → variáveis (tópicos), comandos, publicações por equação,
  * controladores e sinótico. Toda leitura/gravação da configuração passa pelo objeto SUP. Os valores em tempo real ficam
@@ -111,6 +111,7 @@ const ORIGENS = {
     calc: 'Calculada (equação)',
     integral: 'Integral de outra variável (energia)',
     controle: 'Saída de controlador',
+    regra: 'Publicada por regra (Controle)',
     manual: 'Digitada (constante/parâmetro)'
 };
 
@@ -192,7 +193,7 @@ function criarPublicacao(p = {}) {
         gatilho: 'periodo',     // periodo: a cada período enquanto a condição vale | borda: uma vez quando a condição fica verdadeira
         valorTipo: 'equacao',   // equacao: publica o resultado da equação | texto: publica a mensagem fixa
         mensagem: '',           // mensagem fixa (valorTipo texto), ex.: ON, 1, {"cmd":"liga"}
-        mensagemFalso: '' }, p);   // (borda) mensagem publicada quando a condição volta a ser falsa; vazio = nada
+        mensagemFalso: '' }, p);   // a variável da regra tem id "rg_" + id da regra (criada em garantirVariaveis)   // (borda) mensagem publicada quando a condição volta a ser falsa; vazio = nada
 }
 function criarControlador(p = {}) {
     return Object.assign({
@@ -304,7 +305,20 @@ const Senhas = {
 };
 
 /** Garante que toda variável tenha nome de variável único na planta (para as equações). */
+/** Cada regra de publicação vira uma variável (origem "regra"): o valor publicado entra no histórico,
+ *  nos gráficos, alarmes e equações. Id fixo (rg_ + id da regra) para o histórico não se perder. */
+function idVarRegra(pb) { return 'rg_' + pb.id; }
+function garantirVariaveisDeRegras(pl) {
+    const ids = new Set((pl.publicacoes || []).map(idVarRegra));
+    pl.tags = pl.tags.filter(t => t.origem !== 'regra' || ids.has(t.id));     // regra excluída: some a variável dela
+    (pl.publicacoes || []).forEach(pb => {
+        let t = pl.tags.find(x => x.id === idVarRegra(pb));
+        if (!t) { t = criarTag({ id: idVarRegra(pb), nome: pb.nome, origem: 'regra', tipo: pb.valorTipo === 'texto' ? 'estado' : 'generico', topico: pb.topico }); pl.tags.push(t); }
+        t.nome = pb.nome; t.topico = pb.topico;
+    });
+}
 function garantirVariaveis(pl) {
+    if (pl.publicacoes) garantirVariaveisDeRegras(pl);
     const usadas = new Set();
     pl.tags.forEach(t => { t.variavel = variavelUnica(t.variavel || t.nome, usadas); });
 }

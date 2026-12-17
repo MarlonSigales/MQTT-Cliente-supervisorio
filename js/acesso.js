@@ -1,5 +1,5 @@
 /**
- * © 2026 Supervisório MQTT — Inova Agro UFPel EMBRAPII. Código aberto; cópias permitidas desde que citadas.
+ * © 2026 Supervisório MQTT — InstAgri, Laboratório de Instrumentação Agrícola (Engenharia Agrícola, UFPel). Código aberto; cópias permitidas desde que citadas.
  *
  * PERFIS DE ACESSO (ISA-101 / boas práticas de IHM: quem vê, quem comanda, quem configura)
  *   operador    vê tudo, reconhece e suprime alarmes, gera relatórios (sem senha)

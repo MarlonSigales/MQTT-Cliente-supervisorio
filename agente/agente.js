@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * © 2026 Supervisório MQTT — Inova Agro UFPel EMBRAPII. Código aberto; cópias permitidas desde que citadas.
+ * © 2026 Supervisório MQTT — InstAgri, Laboratório de Instrumentação Agrícola (Engenharia Agrícola, UFPel). Código aberto; cópias permitidas desde que citadas.
  *
  * AGENTE DE BORDA 24 h (Node.js 22+; PC, mini-PC ou Raspberry Pi): roda o supervisório SEM navegador, com a mesma
  * configuração e o mesmo código — conexão MQTT, variáveis calculadas, controladores, publicações, horímetros, alarmes,

@@ -1,5 +1,5 @@
 /**
- * © 2026 Supervisório MQTT — Inova Agro UFPel EMBRAPII. Código aberto; cópias permitidas desde que citadas.
+ * © 2026 Supervisório MQTT — InstAgri, Laboratório de Instrumentação Agrícola (Engenharia Agrícola, UFPel). Código aberto; cópias permitidas desde que citadas.
  *
  * GÊMEO PELA NUVEM (MEGA) — a mesma planta em dois lugares, sem broker no segundo.
  *   ORIGINAL: está na rede da planta e é o cliente MQTT (assina, publica, controla, grava).

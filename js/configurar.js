@@ -1,5 +1,5 @@
 /**
- * © 2026 Supervisório MQTT — Inova Agro UFPel EMBRAPII. Código aberto; cópias permitidas desde que citadas.
+ * © 2026 Supervisório MQTT — InstAgri, Laboratório de Instrumentação Agrícola (Engenharia Agrícola, UFPel). Código aberto; cópias permitidas desde que citadas.
  *
  * CONFIGURAR: planta, conexão com o broker, áreas, equipamentos (com horímetro), variáveis (tópicos, equações,
  * integrais, alarmes, faixa e gravação) e alarmes por equação. E a página da NUVEM DA EQUIPE (configuração e histórico).
@@ -151,6 +151,8 @@ function htmlVariavel(pl, t) {
                 ? `<label class="campo">Integral de <select data-ref="tag:${t.id}.fonteIntegral">${optsTags(pl, t.fonteIntegral, x => x.id !== t.id)}</select><small>Energia (kWh) = ∫ potência (kW) dt ÷ 3600 s/h. Fator: <input type="number" step="any" class="mini" data-ref="tag:${t.id}.fatorIntegral" value="${t.fatorIntegral}" aria-label="Fator"> por segundo.</small></label>`
                 : t.origem === 'manual'
                     ? `<label class="campo">Valor <input type="number" step="any" data-ref="tag:${t.id}.valorManual" value="${t.valorManual}"></label>`
+                    : t.origem === 'regra'
+                    ? `<label class="campo">Publicada pela regra <small>${esc(topicoCompleto(pl, t.topico))} · edite em <a href="#/controle/${pl.id}">Controle → Regras</a></small></label>`
                     : `<label class="campo">Saída de controlador <small>${esc((pl.controladores.find(c => c.saidas.some(s => s.tagId === t.id)) || {}).nome || 'ligue em Controle → saída do controlador')}</small></label>`;
     return `<details class="linha-var" data-abre="${t.id}"${aberto ? ' open' : ''}>
         <summary><span class="lv-ico">${icone(t.tipo)}</span><span class="lv-nome"><b>${esc(t.nome)}</b><small><code>${esc(t.variavel)}</code> · ${esc(ORIGENS[t.origem])}${t.origem === 'mqtt' && t.topico ? ' · ' + esc(topicoCompleto(pl, t.topico)) : ''}${t.origem === 'calc' ? ' · ' + esc(t.expr) : ''}</small></span><small class="lv-agora" data-agora="${t.id}"></small>${L.ativo ? '<span class="selo selo-al">alarme</span>' : ''}${RT.errosCalc.has(t.id) ? `<span class="selo selo-erro" title="${escAttr(RT.errosCalc.get(t.id))}">erro</span>` : ''}</summary>

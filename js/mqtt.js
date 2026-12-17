@@ -1,5 +1,5 @@
 /**
- * © 2026 Supervisório MQTT — Inova Agro UFPel EMBRAPII. Código aberto; cópias permitidas desde que citadas.
+ * © 2026 Supervisório MQTT — InstAgri, Laboratório de Instrumentação Agrícola (Engenharia Agrícola, UFPel). Código aberto; cópias permitidas desde que citadas.
  *
  * CLIENTE MQTT 3.1.1 E 5.0 SOBRE WEBSOCKET, sem biblioteca externa. O navegador só fala MQTT por WebSocket:
  * use a porta WebSocket do broker (EMQX: 8083 ws:// e 8084 wss://, caminho /mqtt; Mosquitto: a porta do "listener ... websockets").

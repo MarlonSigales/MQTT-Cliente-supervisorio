@@ -1,5 +1,5 @@
 /**
- * © 2026 Supervisório MQTT — Inova Agro UFPel EMBRAPII. Código aberto; cópias permitidas desde que citadas.
+ * © 2026 Supervisório MQTT — InstAgri, Laboratório de Instrumentação Agrícola (Engenharia Agrícola, UFPel). Código aberto; cópias permitidas desde que citadas.
  *
  * PLANTA VIRTUAL ("campo" de mentira): publica nos mesmos tópicos que os sensores publicariam e responde aos comandos
  * e às saídas dos controladores. Roda em dois modos:

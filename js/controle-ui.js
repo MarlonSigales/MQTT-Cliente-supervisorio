@@ -1,5 +1,5 @@
 /**
- * © 2026 Supervisório MQTT — Inova Agro UFPel EMBRAPII. Código aberto; cópias permitidas desde que citadas.
+ * © 2026 Supervisório MQTT — InstAgri, Laboratório de Instrumentação Agrícola (Engenharia Agrícola, UFPel). Código aberto; cópias permitidas desde que citadas.
  *
  * PÁGINA CONTROLE (abas): comandos (chaves, setpoints, botões), regras (conferem variáveis e publicam em tópicos)
  * e controladores discretos
@@ -81,7 +81,7 @@ function estadoRegraHtml(pl, p) {
 function htmlPublicacao(pl, p) {
     const borda = p.gatilho === 'borda', texto = p.valorTipo === 'texto';
     return `<details class="linha-var linha-regra" data-abre="${p.id}"${CFG.abertos.has(p.id) ? ' open' : ''}>
-        <summary><span class="lv-ico">${icone('play')}</span><span class="lv-nome"><b>${esc(p.nome)}</b><small>${resumoRegra(pl, p)}</small><small data-pubest="${p.id}">${estadoRegraHtml(pl, p)}</small></span>
+        <summary><span class="lv-ico">${icone('play')}</span><span class="lv-nome"><b>${esc(p.nome)}</b><small>${resumoRegra(pl, p)}</small><small>${(t => t ? `variável <code>${esc(t.variavel)}</code> (gráficos, alarmes, equações)` : '')(pl.tags.find(x => x.id === idVarRegra(p)))}</small><small data-pubest="${p.id}">${estadoRegraHtml(pl, p)}</small></span>
             <span class="selo ${p.ativo ? 'selo-ok' : ''}">${p.ativo ? 'ligada' : 'desligada'}</span></summary>
         <div class="grade-campos">
             <label class="campo-inline"><input type="checkbox" data-ref="pub:${p.id}.ativo"${p.ativo ? ' checked' : ''} data-rerender> Regra ligada</label>
@@ -170,8 +170,8 @@ Object.assign(ACOES, {
     'ctl-cmd-add': b => { const pl = SUP.planta(b.dataset.pl); const c = criarComando({ nome: 'Novo comando', topico: 'cmd/novo' }); pl.comandos.push(c); CFG.abertos.add(c.id); SUP.alterado('cmd'); renderPagina(true); },
     'ctl-cmd-del': async b => { const pl = SUP.planta(b.dataset.pl); if (!(await confirmar('Excluir comando?', '', { botao: 'Excluir', perigo: true }))) return; pl.comandos = pl.comandos.filter(x => x.id !== b.dataset.id); SUP.alterado('cmd'); renderPagina(true); },
     'ctl-aba': b => { CTL.aba = b.dataset.aba; renderPagina(true); },
-    'ctl-pub-add': b => { const pl = SUP.planta(b.dataset.pl); const r = criarPublicacao({ nome: 'Nova regra', topico: 'cmd/novo', gatilho: 'borda', valorTipo: 'texto', mensagem: 'ON', mensagemFalso: 'OFF', qos: 1 }); pl.publicacoes.push(r); CFG.abertos.add(r.id); SUP.alterado('pub'); renderPagina(true); },
-    'ctl-pub-del': async b => { const pl = SUP.planta(b.dataset.pl); if (!(await confirmar('Excluir regra?', '', { botao: 'Excluir', perigo: true }))) return; pl.publicacoes = pl.publicacoes.filter(x => x.id !== b.dataset.id); SUP.alterado('pub'); renderPagina(true); },
+    'ctl-pub-add': b => { const pl = SUP.planta(b.dataset.pl); const r = criarPublicacao({ nome: 'Nova regra', topico: 'cmd/novo', gatilho: 'borda', valorTipo: 'texto', mensagem: 'ON', mensagemFalso: 'OFF', qos: 1 }); pl.publicacoes.push(r); garantirVariaveis(pl); CFG.abertos.add(r.id); SUP.alterado('pub'); renderPagina(true); },
+    'ctl-pub-del': async b => { const pl = SUP.planta(b.dataset.pl); if (!(await confirmar('Excluir regra?', 'A variável da regra também sai da planta (o histórico gravado continua no navegador).', { botao: 'Excluir', perigo: true }))) return; pl.publicacoes = pl.publicacoes.filter(x => x.id !== b.dataset.id); garantirVariaveis(pl); SUP.alterado('pub'); renderPagina(true); },
     'ctl-pub-testar': b => {
         const pl = SUP.planta(b.dataset.pl), p = pl.publicacoes.find(x => x.id === b.dataset.id), reg = RT.pubs.get(p.id);
         if (estadoConexao(pl.id) !== 'conectado') throw new Error('a planta está sem conexão');

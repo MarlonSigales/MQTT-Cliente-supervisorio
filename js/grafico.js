@@ -1,5 +1,5 @@
 /**
- * © 2026 Supervisório MQTT — Inova Agro UFPel EMBRAPII. Código aberto; cópias permitidas desde que citadas.
+ * © 2026 Supervisório MQTT — InstAgri, Laboratório de Instrumentação Agrícola (Engenharia Agrícola, UFPel). Código aberto; cópias permitidas desde que citadas.
  *
  * GRÁFICO DE TENDÊNCIA (canvas, sem biblioteca):
  *  - uma faixa por unidade (°C, %, A…) com o mesmo eixo de tempo — nunca dois eixos y no mesmo gráfico;

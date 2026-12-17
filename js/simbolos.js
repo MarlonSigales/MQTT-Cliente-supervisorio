@@ -1,5 +1,5 @@
 /**
- * © 2026 Supervisório MQTT — Inova Agro UFPel EMBRAPII. Código aberto; cópias permitidas desde que citadas.
+ * © 2026 Supervisório MQTT — InstAgri, Laboratório de Instrumentação Agrícola (Engenharia Agrícola, UFPel). Código aberto; cópias permitidas desde que citadas.
  *
  * BIBLIOTECA AMPLIADA DO SINÓTICO (v2) — baseada no fluxo de uma UBG de arroz (recepção, secagem, armazenagem,
  * beneficiamento e expedição, como no simulador Garten Flow) e nos símbolos de P&ID da ISA 5.1:

@@ -1,5 +1,5 @@
 /**
- * © 2026 Supervisório MQTT — Inova Agro UFPel EMBRAPII. Código aberto; cópias permitidas desde que citadas.
+ * © 2026 Supervisório MQTT — InstAgri, Laboratório de Instrumentação Agrícola (Engenharia Agrícola, UFPel). Código aberto; cópias permitidas desde que citadas.
  *
  * SINÓTICO (desenho da planta) — biblioteca de símbolos de pós-colheita e armazenagem (moega, pré-limpeza, secador,
  * fornalha, elevador, transportadores, silos com aeração e termometria, balança, câmara fria…), editor (arrastar,

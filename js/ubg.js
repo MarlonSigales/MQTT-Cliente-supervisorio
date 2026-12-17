@@ -1,5 +1,5 @@
 /**
- * © 2026 Supervisório MQTT — Inova Agro UFPel EMBRAPII. Código aberto; cópias permitidas desde que citadas.
+ * © 2026 Supervisório MQTT — InstAgri, Laboratório de Instrumentação Agrícola (Engenharia Agrícola, UFPel). Código aberto; cópias permitidas desde que citadas.
  *
  * MODELO PRONTO: UBG DE ARROZ COMPLETA (recebimento → pré-limpeza → secagem → armazenagem → engenho → expedição),
  * montada com os mesmos símbolos e kits do editor (tópicos área/elemento/grandeza), linhas ligadas porta a porta e uma
@@ -21,7 +21,7 @@ MODELOS_PRONTOS.ubg_arroz = {
     nome: 'UBG de arroz completa (planta virtual no broker.emqx.io)',
     resumo: 'Recebimento, pré-limpeza, secador com fornalha, 2 silos com termometria/CO₂/metano/fosfina, engenho (limpeza, despedregador, descascador, mesa de marinheiros, brunidor, polidor, trieur, selecionadora), subprodutos e ensaque. Planta virtual publica no broker público e responde ao status.',
     montar(prefixo) {
-        prefixo = prefixo || `inovaagro/ubg_arroz/${Math.random().toString(16).slice(2, 6)}`;
+        prefixo = prefixo || `instagri/ubg_arroz/${Math.random().toString(16).slice(2, 6)}`;
         const b = construtor('UBG de arroz — beneficiamento completo', prefixo);
         const pl = b.pl;
         pl.conexao.tipo = 'mqtt'; pl.conexao.url = 'wss://broker.emqx.io:8084/mqtt'; pl.conexao.campoVirtual = true; pl.conexao.qos = 0;

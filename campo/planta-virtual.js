@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 /**
- * © 2026 Supervisório MQTT — Inova Agro UFPel EMBRAPII. Código aberto; cópias permitidas desde que citadas.
+ * © 2026 Supervisório MQTT — InstAgri, Laboratório de Instrumentação Agrícola (Engenharia Agrícola, UFPel). Código aberto; cópias permitidas desde que citadas.
  *
  * PLANTA VIRTUAL SEM NAVEGADOR (Node.js 22 ou mais novo, sem instalar nada): faz o papel do campo num broker MQTT de
  * verdade — publica os sensores, segue os comandos e responde ao status (<prefixo>/status/get → <prefixo>/status).
  * Usa o mesmo código do supervisório (js/expr.js, js/mqtt.js, js/simulador.js).
  *
  *   node campo/planta-virtual.js                                   (UBG de arroz, broker.emqx.io, prefixo do arquivo)
- *   node campo/planta-virtual.js --prefixo inovaagro/ubg_arroz/minha --url wss://broker.emqx.io:8084/mqtt
+ *   node campo/planta-virtual.js --prefixo instagri/ubg_arroz/minha --url wss://broker.emqx.io:8084/mqtt
  *   node campo/planta-virtual.js --planta outra.json               (arquivo .json de planta ou de projeto do supervisório)
  *   opções: --usuario X --senha Y --periodo 2 (s entre publicações) --silencioso
  */

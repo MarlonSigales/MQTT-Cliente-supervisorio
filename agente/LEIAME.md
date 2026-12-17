@@ -1,6 +1,6 @@
 # Agente de borda 24 h
 
-© 2026 Supervisório MQTT — Inova Agro UFPel EMBRAPII. Código aberto; cópias permitidas desde que citadas.
+© 2026 Supervisório MQTT — InstAgri, Laboratório de Instrumentação Agrícola (Engenharia Agrícola, UFPel). Código aberto; cópias permitidas desde que citadas.
 
 Roda o supervisório **sem navegador** num PC, mini-PC ou Raspberry Pi ligado 24 h, com o mesmo arquivo de projeto e o
 mesmo código: conexão MQTT, variáveis calculadas, controladores e publicações, horímetros e energia, alarmes, termometria

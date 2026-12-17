@@ -1,5 +1,5 @@
 /**
- * © 2026 Supervisório MQTT — Inova Agro UFPel EMBRAPII. Código aberto; cópias permitidas desde que citadas.
+ * © 2026 Supervisório MQTT — InstAgri, Laboratório de Instrumentação Agrícola (Engenharia Agrícola, UFPel). Código aberto; cópias permitidas desde que citadas.
  *
  * TERMOMETRIA DE SILO: um sensor por cabo e por altura. Tópicos <base>/caboN/sM (M = 1 embaixo), número em °C.
  *   eq.termometria = { ativo, cabos, sensores, base: 'armazenagem/silo_1/termometria', limite: 28, subidaDia: 2 }

@@ -1,5 +1,5 @@
 /**
- * © 2026 Supervisório MQTT — Inova Agro UFPel EMBRAPII. Código aberto; cópias permitidas desde que citadas.
+ * © 2026 Supervisório MQTT — InstAgri, Laboratório de Instrumentação Agrícola (Engenharia Agrícola, UFPel). Código aberto; cópias permitidas desde que citadas.
  *
  * NUVEM DA EQUIPE (MEGA) — a mesma do Sistema de Projeto Conceitual: cada equipe usa a sua conta MEGA; só quem tem o
  * e-mail e a senha entra; nada fica público (nunca se cria link). O MEGA criptografa tudo no navegador.

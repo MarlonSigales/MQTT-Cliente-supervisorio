@@ -1,5 +1,5 @@
 /**
- * © 2026 Supervisório MQTT — Inova Agro UFPel EMBRAPII. Código aberto; cópias permitidas desde que citadas.
+ * © 2026 Supervisório MQTT — InstAgri, Laboratório de Instrumentação Agrícola (Engenharia Agrícola, UFPel). Código aberto; cópias permitidas desde que citadas.
  *
  * APLICAÇÃO: casca (menu, rotas, topo com conexões e alarmes), ligação dos campos à configuração (data-ref),
  * ações dos botões (data-acao), arquivo (baixar/abrir), balão com o histórico ao passar o mouse, confirmações e tour.
@@ -8,7 +8,7 @@
 
 'use strict';
 
-const App = { rota: 'inicio', param: '', pagina: null, versao: '20261217a' };
+const App = { rota: 'inicio', param: '', pagina: null, versao: '20261217b' };
 const PAGINAS = {};        // nome → { titulo, render(param) → html, montar?(raiz, param), atualizar?(sujos, forcar) }
 const ACOES = {};          // data-acao → função(botão, evento)
 

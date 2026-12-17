@@ -1,5 +1,5 @@
 /**
- * © 2026 Supervisório MQTT — Inova Agro UFPel EMBRAPII. Código aberto; cópias permitidas desde que citadas.
+ * © 2026 Supervisório MQTT — InstAgri, Laboratório de Instrumentação Agrícola (Engenharia Agrícola, UFPel). Código aberto; cópias permitidas desde que citadas.
  *
  * TEMPO REAL: conexões MQTT (uma por planta), leitura dos tópicos, variáveis calculadas (equações, integrais),
  * horímetros (desligado / ligado em vazio / trabalhando), publicações por equação, controladores, alarmes e gravação
@@ -424,8 +424,11 @@ function mensagemDaRegra(pb, reg, amb) {
     reg.v = v;
     return pb.formato === 'json' ? JSON.stringify({ valor: v, t: new Date().toISOString() }) : String(+v.toPrecision(10));
 }
-function enviarRegra(pl, pb, reg, payload, motivo) {
+function enviarRegra(pl, pb, reg, payload, motivo, estado = 1) {
     reg.ultimo = payload; reg.ultT = Date.now(); reg.envios = (reg.envios || 0) + 1;
+    // a variável da regra guarda o que foi publicado (número, ON/OFF → 1/0; texto livre → 1 ao disparar, 0 ao voltar)
+    const tg = pl.tags.find(x => x.id === idVarRegra(pb));
+    if (tg) { let v = lerPayload(new TextEncoder().encode(payload)).v; if (!Number.isFinite(v)) v = estado; definirValor(pl, tg, v, Date.now(), payload); }
     publicar(pl, topicoCompleto(pl, pb.topico), payload, { qos: num(pb.qos, 0), retain: !!pb.retain, tipoLog: 'publicacao', persistir: false }, `${pb.nome}${motivo ? ' — ' + motivo : ''}`).catch(e => RT.errosCalc.set(pb.id, e.message));
 }
 /** Regra / publicação por equação: confere a condição a cada ciclo (1 s) e publica conforme o gatilho. */
@@ -444,7 +447,7 @@ function cicloRegra(pl, pb, amb, dt, conectado) {
             RT.errosCalc.delete(pb.id); reg.disparos = (reg.disparos || 0) + 1;
             enviarRegra(pl, pb, reg, m, 'condição ficou verdadeira');
         } else if (!cond && antes === true && String(pb.mensagemFalso || '') !== '') {
-            enviarRegra(pl, pb, reg, String(pb.mensagemFalso), 'condição voltou a falsa');
+            enviarRegra(pl, pb, reg, String(pb.mensagemFalso), 'condição voltou a falsa', 0);
         }
         return;
     }

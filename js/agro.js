@@ -1,5 +1,5 @@
 /**
- * © 2026 Supervisório MQTT — Inova Agro UFPel EMBRAPII. Código aberto; cópias permitidas desde que citadas.
+ * © 2026 Supervisório MQTT — InstAgri, Laboratório de Instrumentação Agrícola (Engenharia Agrícola, UFPel). Código aberto; cópias permitidas desde que citadas.
  *
  * SÍMBOLOS DE AGROINDÚSTRIA EM GERAL (v3):
  *  - Leite / tambo: ordenhadeira, bomba de vácuo, medidor de leite, pré-resfriador de placas, tanque resfriador a granel,
