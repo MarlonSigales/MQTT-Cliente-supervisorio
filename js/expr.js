@@ -2,7 +2,7 @@
  * © 2026 Supervisório MQTT — InstAgri, Laboratório de Instrumentação Agrícola (Engenharia Agrícola, UFPel). Código aberto; cópias permitidas desde que citadas.
  *
  * EQUAÇÕES DO USUÁRIO E MATRIZES — sem eval(): a equação vira uma árvore e depois uma função.
- *  Operadores: + - * / ^ %   comparações < <= > >= == !=   lógicos && || ! (ou "e", "ou", "nao")   condição  c ? a : b
+ *  Operadores: + - * / ^ %   comparações < <= > >= == !=   lógicos && || ! (ou "e", "ou", "nao" / "and", "or", "not")   condição  c ? a : b
  *  Funções: abs sqrt exp ln log10 log sin cos tan asin acos atan atan2 min max pow floor ceil round clamp se(c,a,b)
  *           orvalho(T,UR) [Magnus] · umidade_absoluta(T,UR) [g/m³] · entalpia(T,UR,P) [kJ/kg] · pot_tri(V,I,FP) [kW]
  *           pot_mono(V,I,FP) [kW] · media(a,b,...) · entre(x,a,b)
@@ -73,11 +73,11 @@ function tokens(s) {
             const baixo = nome.toLowerCase();
             const ant = out[out.length - 1];
             const depoisDeValor = ant && (ant.t === 'num' || ant.t === 'id' || (ant.t === 'op' && ant.v === ')'));
-            if (baixo === 'e' && depoisDeValor) {
-                out.push({ t: 'op', v: '&&', i }); i += 1; continue;          // "a e b"
+            if ((baixo === 'e' || baixo === 'and') && depoisDeValor) {
+                out.push({ t: 'op', v: '&&', i }); i += nome.length; continue;   // "a e b" / "a and b"
             }
-            if (baixo === 'ou') { out.push({ t: 'op', v: '||', i }); i += 2; continue; }
-            if (baixo === 'nao' || baixo === 'não') { out.push({ t: 'op', v: '!', i }); i += nome.length; continue; }
+            if (baixo === 'ou' || baixo === 'or') { out.push({ t: 'op', v: '||', i }); i += nome.length; continue; }
+            if (baixo === 'nao' || baixo === 'não' || baixo === 'not') { out.push({ t: 'op', v: '!', i }); i += nome.length; continue; }
             out.push({ t: 'id', v: nome, i }); i += nome.length; continue;
         }
         const op = ops.find(o => s.startsWith(o, i));

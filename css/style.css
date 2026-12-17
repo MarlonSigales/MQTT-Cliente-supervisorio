@@ -624,3 +624,21 @@ body[data-pagina="psicrometria"] .psi-area canvas { cursor: crosshair; }
 .psi-faixa { display: flex; gap: 0.4rem; align-items: center; }
 .psi-faixa input { width: 5.5rem; }
 .psi-tabela th { font-weight: 500; }
+
+/* montador de equações */
+.montador-expr { grid-column: 1 / -1; background: var(--fundo, #f4f7f6); border: 1px solid var(--borda, #d5e0dd); border-radius: 10px; padding: 0.6rem 0.7rem; display: flex; flex-direction: column; gap: 0.5rem; font-size: 0.85rem; }
+.montador-expr .mt-topo { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.montador-expr .mt-filtro { margin-left: auto; min-width: 12rem; padding: 0.25rem 0.5rem; }
+.mt-vars { display: flex; flex-wrap: wrap; gap: 0.35rem; max-height: 9.5rem; overflow-y: auto; }
+.mt-var { display: inline-flex; align-items: center; gap: 0.3rem; border: 1px solid var(--borda, #d5e0dd); background: var(--superficie, #fff); border-radius: 999px; padding: 0.2rem 0.6rem 0.2rem 0.4rem; cursor: pointer; font: inherit; color: inherit; }
+.mt-var svg { width: 14px; height: 14px; opacity: 0.75; }
+.mt-var small { color: var(--suave); }
+.mt-var:hover, .mt-op:hover { border-color: var(--primaria, #0b4f55); }
+.mt-ops { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; }
+.mt-grupo { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; }
+.mt-grupo > small { color: var(--suave); margin-right: 0.15rem; }
+.mt-op { min-width: 2rem; border: 1px solid var(--borda, #d5e0dd); background: var(--superficie, #fff); border-radius: 6px; padding: 0.15rem 0.45rem; cursor: pointer; font: inherit; color: inherit; }
+.montar-cond { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; font-size: 0.88rem; }
+.montar-cond select, .montar-cond input { padding: 0.3rem 0.45rem; width: auto; max-width: 100%; flex: 0 1 auto; }
+.montar-cond .mc-a { max-width: 22rem; }
+.montar-cond .mc-b { width: 11rem; }

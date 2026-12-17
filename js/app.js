@@ -8,7 +8,7 @@
 
 'use strict';
 
-const App = { rota: 'inicio', param: '', pagina: null, versao: '20261217d' };
+const App = { rota: 'inicio', param: '', pagina: null, versao: '20261217e' };
 const PAGINAS = {};        // nome → { titulo, render(param) → html, montar?(raiz, param), atualizar?(sujos, forcar) }
 const ACOES = {};          // data-acao → função(botão, evento)
 
@@ -145,7 +145,8 @@ function mostrarConferenciaExpr(el) {
     const erro = conferirExpr(txt, variaveisConhecidas(pl));
     if (erro) { saida.textContent = '✗ ' + erro; saida.className = 'expr-conf erro'; return; }
     let v; try { v = compilar(txt).f(ambientePlanta(pl)); } catch (er) { v = NaN; }
-    saida.textContent = Number.isFinite(v) ? `✓ agora: ${formatarNumero(v, 3)}` : '✓ equação válida (aguardando valores)';
+    const logica = /(<|>|==|!=|&&|\|\||\b(e|ou|nao|não|and|or|not)\b|!)/i.test(txt.replace(/!=/g, '!='));
+    saida.textContent = !Number.isFinite(v) ? '✓ equação válida (aguardando valores)' : logica && (v === 0 || v === 1) ? `✓ agora: ${v ? 'verdadeira' : 'falsa'}` : `✓ agora: ${formatarNumero(v, 3)}`;
     saida.className = 'expr-conf ok';
 }
 

@@ -788,3 +788,9 @@ teste('Unidades: conversão da unidade recebida, unidade no texto e pressão ao 
     const pl = plantaEmBranco('U'); const t = criarTag({ nome: 'P', tipo: 'pressao', unidade: 'hPa', unidadeRecebida: 'mmHg', nivelMar: { modo: 'fixa', altitude: 7 } });
     perto(valorConvertido(pl, t, 758.01), 1011.43, 0.02, 'tudo junto');
 });
+
+teste('Equações: conectores lógicos em português e inglês, com parênteses', async () => {
+    const amb = { umidade: 85, temperatura: 22, orvalho_ar: 19 };
+    const f = x => compilar(x).f(n => amb[n]);
+    igual([f('umidade > 80 e temperatura > 25'), f('umidade > 80 ou temperatura > 25'), f('nao (umidade > 80)'), f('umidade > 80 and (temperatura > 25 or temperatura - orvalho_ar < 4)'), f('not (temperatura > 30)')], [0, 1, 0, 1, 1]);
+});

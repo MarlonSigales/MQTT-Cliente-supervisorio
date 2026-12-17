@@ -87,7 +87,8 @@ function htmlPublicacao(pl, p) {
             <label class="campo-inline"><input type="checkbox" data-ref="pub:${p.id}.ativo"${p.ativo ? ' checked' : ''} data-rerender> Regra ligada</label>
             <label>Nome <input type="text" data-ref="pub:${p.id}.nome" value="${escAttr(p.nome)}" data-rerender></label>
             <label>Dispara <select data-ref="pub:${p.id}.gatilho" data-rerender><option value="borda"${borda ? ' selected' : ''}>uma vez, quando a condição fica verdadeira</option><option value="periodo"${borda ? '' : ' selected'}>a cada período, enquanto a condição vale</option></select></label>
-            <label class="campo largo">${borda ? 'Condição (quando)' : 'Só publicar se (opcional)'} <input type="text" data-ref="pub:${p.id}.condicao" data-expr-pl="${pl.id}" value="${escAttr(p.condicao)}" spellcheck="false" placeholder="ex.: umidade > 80" data-rerender><small class="expr-conf"></small></label>
+            <label class="campo largo">${borda ? 'Condição (quando)' : 'Só publicar se (opcional)'} <input type="text" data-ref="pub:${p.id}.condicao" data-expr-pl="${pl.id}" value="${escAttr(p.condicao)}" spellcheck="false" placeholder="ex.: umidade > 80 e temperatura > 25" data-rerender><small class="expr-conf"></small></label>
+            ${montarCondicaoHtml(pl, p.id)}
             ${borda ? '' : `<label>A cada (s) <input type="number" min="1" data-ref="pub:${p.id}.periodoS" value="${p.periodoS}" data-rerender></label>`}
             <label>Tópico <input type="text" data-ref="pub:${p.id}.topico" value="${escAttr(p.topico)}" spellcheck="false" data-rerender><small>${esc(topicoCompleto(pl, p.topico))}</small></label>
             <label>Publica <select data-ref="pub:${p.id}.valorTipo" data-rerender><option value="texto"${texto ? ' selected' : ''}>mensagem fixa (texto)</option><option value="equacao"${texto ? '' : ' selected'}>resultado de uma equação</option></select></label>
