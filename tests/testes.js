@@ -839,18 +839,32 @@ teste('Regras: saída proporcional (faixa de entrada → faixa de saída, presa,
     const inv = Object.assign({}, p, { propSaiMin: 100, propSaiMax: 20, propDec: 1 });
     igual([55, 65, 85].map(x => saidaProporcional(inv, x)), [100, 80, 20]);
     const pl = plantaEmBranco('Prop'); const u = criarTag({ nome: 'Umidade', variavel: 'umidade', topico: 'umidade' }); pl.tags.push(u);
-    const r = Object.assign(criarPublicacao({ id: 'pp1', nome: 'Ventilador', topico: 'vent/pwm', periodoS: 1, ativo: true, soQuandoMuda: true, condicao: 'umidade > 0', mensagemFalso: '0' }), { valorTipo: 'proporcional', propEntrada: 'umidade', propEntMin: 60, propEntMax: 80, propSaiMin: 0, propSaiMax: 100, propDec: 0, propBanda: 5 });
+    const r = Object.assign(criarPublicacao({ id: 'pp1', nome: 'Ventilador', topico: 'vent/pwm', periodoS: 1, ativo: true, soQuandoMuda: true, condicao: 'umidade > 0', mensagemFalso: '0' }), { valorTipo: 'proporcional', propEntrada: 'umidade', propEntMin: 60, propEntMax: 80, propSaiMin: 0, propSaiMax: 100, propDec: 0, atualizarPor: 'erro', erroValor: 4, erroTipo: 'pct' });
     pl.publicacoes.push(r); garantirVariaveis(pl); prepararPublicacao(pl, r, variaveisConhecidas(pl));
     const env = [], orig = window.publicar; window.publicar = async (pp, top, m) => { env.push(m); };
     try {
         let x = 70; const amb = n => (n === 'umidade' ? x : undefined), passo = () => cicloRegra(pl, r, amb, 1, true);
         passo();                 // 50
-        x = 71; passo();         // 55 (variação 5: publica)
-        x = 71.5; passo();       // 58 → variação 3 < 5: não publica
+        x = 71; passo();         // 55 (erro 5 > 4 % de 100: publica)
+        x = 71.5; passo();       // 58 → erro 3 < 4: não publica
         x = 90; passo();         // 100
         x = -1; passo();         // condição falsa → publica "0" uma vez
         passo();
         igual(env, ['50', '55', '100', '0']);
         igual(SUP.tag ? valorTag(idVarRegra(r)) : null, 0);
     } finally { window.publicar = orig; }
+});
+
+teste('Regras analógicas: atualizar por tempo, por erro (% ou absoluto) e por erro com tempo máximo', async () => {
+    const pl = plantaEmBranco('Erro'); const u = criarTag({ nome: 'T', variavel: 'temperatura', topico: 't' }); pl.tags.push(u);
+    const mk = o => { const r = criarPublicacao(Object.assign({ nome: 'R', topico: 'r', ativo: true, expr: 'temperatura', periodoS: 5 }, o)); pl.publicacoes = [r]; garantirVariaveis(pl); prepararPublicacao(pl, r, variaveisConhecidas(pl)); return r; };
+    const rodar = (r, valores) => { const env = [], orig = window.publicar; window.publicar = async (pp, top, m) => { env.push(m); }; try { valores.forEach(x => cicloRegra(pl, r, n => (n === 'temperatura' ? x : undefined), 1, true)); } finally { window.publicar = orig; } return env; };
+    // por erro, 2 % do valor: 25 → 25,4 (1,6 %) não; 25,6 (2,4 %) sim
+    igual(rodar(mk({ atualizarPor: 'erro', erroValor: 2, erroTipo: 'pct' }), [25, 25.4, 25.6, 25.6, 26.2]), ['25', '25.6', '26.2']);
+    // por erro absoluto 0,5 com tempo máximo 3 s: sem mudança publica de novo a cada 3 s
+    igual(rodar(mk({ atualizarPor: 'ambos', erroValor: 0.5, erroTipo: 'abs', periodoS: 3 }), [20, 20.1, 20.2, 20.2, 21, 21, 21, 21]), ['20', '20.2', '21', '21']);
+    // por tempo: a cada 5 s, qualquer valor
+    igual(rodar(mk({ atualizarPor: 'tempo', periodoS: 5 }), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]), ['5', '10']);
+    // configuração antiga com banda vira "por erro" absoluto
+    const v = criarPublicacao({ valorTipo: 'proporcional', propBanda: 3 }); igual([v.atualizarPor, v.erroTipo, v.erroValor], ['erro', 'abs', 3]);
 });

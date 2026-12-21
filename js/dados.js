@@ -235,6 +235,7 @@ function criarComando(p = {}) {
     }, p);
 }
 function criarPublicacao(p = {}) {
+    if (p.atualizarPor == null && num(p.propBanda, 0) > 0) p = Object.assign({}, p, { atualizarPor: 'erro', erroValor: num(p.propBanda, 0), erroTipo: 'abs' });
     return Object.assign({ id: uid('pb'), nome: 'Publicação', topico: '', expr: '', periodoS: 10, ativo: false, retain: false, qos: 0,
         formato: 'numero', soQuandoMuda: false, condicao: '',
         gatilho: 'periodo',     // periodo: a cada período enquanto a condição vale | borda: uma vez quando a condição fica verdadeira
@@ -243,7 +244,9 @@ function criarPublicacao(p = {}) {
         mensagemFalso: '',
         // saída proporcional (valorTipo "proporcional"): entrada (variável ou equação) na faixa entMin…entMax vira
         // saída saiMin…saiMax em linha reta, presa nos extremos; banda = variação mínima para publicar de novo
-        propEntrada: '', propEntMin: 0, propEntMax: 100, propSaiMin: 0, propSaiMax: 100, propDec: 1, propBanda: 0 }, p);   // a variável da regra tem id "rg_" + id da regra (criada em garantirVariaveis)   // (borda) mensagem publicada quando a condição volta a ser falsa; vazio = nada
+        propEntrada: '', propEntMin: 0, propEntMax: 100, propSaiMin: 0, propSaiMax: 100, propDec: 1, propBanda: 0,
+        // saídas analógicas (equação ou proporcional): atualizar por tempo, por erro ou por erro com tempo máximo
+        atualizarPor: 'tempo', erroValor: 2, erroTipo: 'pct' }, p);   // a variável da regra tem id "rg_" + id da regra (criada em garantirVariaveis)   // (borda) mensagem publicada quando a condição volta a ser falsa; vazio = nada
 }
 /** Carta psicrométrica: variáveis de temperatura de bulbo seco, umidade relativa e (opcional) pressão; o ponto
  *  objetivo são duas variáveis digitadas (ids fixos ps_<id>_t e ps_<id>_ur), criadas em garantirVariaveis. */
@@ -366,6 +369,14 @@ const Senhas = {
 /** Cada regra de publicação vira uma variável (origem "regra"): o valor publicado entra no histórico,
  *  nos gráficos, alarmes e equações. Id fixo (rg_ + id da regra) para o histórico não se perder. */
 function idVarRegra(pb) { return 'rg_' + pb.id; }
+/** Erro permitido (na unidade da saída) para publicar de novo: % da faixa de saída (proporcional),
+ *  % do último valor publicado (equação) ou valor absoluto. */
+function limiteErroRegra(pb, ultimo) {
+    const e = Math.abs(num(pb.erroValor, 0));
+    if (pb.erroTipo === 'abs') return e;
+    if (pb.valorTipo === 'proporcional') return e / 100 * Math.abs(num(pb.propSaiMax, 100) - num(pb.propSaiMin, 0));
+    return e / 100 * Math.abs(Number.isFinite(ultimo) ? ultimo : 0);
+}
 /** Saída proporcional: reta de (entMin, saiMin) a (entMax, saiMax), presa entre saiMin e saiMax, arredondada. */
 function saidaProporcional(pb, x) {
     const e0 = num(pb.propEntMin, 0), e1 = num(pb.propEntMax, 100), s0 = num(pb.propSaiMin, 0), s1 = num(pb.propSaiMax, 100);

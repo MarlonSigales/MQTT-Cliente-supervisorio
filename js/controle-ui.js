@@ -66,6 +66,16 @@ function abasControle(pl) {
     const abas = [['regras', 'Regras (publicar em tópico)', pl.publicacoes.length], ['comandos', 'Comandos', pl.comandos.length], ['controladores', 'Controladores', pl.controladores.length]];
     return `<div class="abas" role="tablist">${abas.map(([k, n, q]) => `<button type="button" role="tab" class="aba${CTL.aba === k ? ' ativa' : ''}" aria-selected="${CTL.aba === k}" data-acao="ctl-aba" data-aba="${k}">${n} (${q})</button>`).join('')}</div>`;
 }
+/** Saídas analógicas: atualizar por tempo, por erro, ou por erro com tempo máximo. */
+function camposAtualizacao(p) {
+    const m = p.atualizarPor || 'tempo', prop = p.valorTipo === 'proporcional';
+    const ex = m === 'tempo' ? '' : (() => { const lim = limiteErroRegra(p, 50); return p.erroTipo === 'abs' ? '' : prop ? `= ${formatarNumero(lim, 2)} na saída (${formatarNumero(num(p.erroValor, 0), 2)} % de ${fmtN(Math.abs(num(p.propSaiMax, 100) - num(p.propSaiMin, 0)))})` : 'do último valor publicado'; })();
+    return `<div class="atualiza-campos">
+        <label>Atualiza <select data-ref="pub:${p.id}.atualizarPor" data-rerender><option value="tempo"${m === 'tempo' ? ' selected' : ''}>por tempo (a cada N s)</option><option value="erro"${m === 'erro' ? ' selected' : ''}>por erro (quando muda mais que o permitido)</option><option value="ambos"${m === 'ambos' ? ' selected' : ''}>por erro, ou por tempo se não mudar</option></select></label>
+        ${m === 'erro' ? '' : `<label>${m === 'tempo' ? 'A cada (s)' : 'Tempo máximo sem publicar (s)'} <input type="number" min="1" data-ref="pub:${p.id}.periodoS" value="${p.periodoS}" data-rerender></label>`}
+        ${m === 'tempo' ? '' : `<label>Erro permitido <span class="erro-campo"><input type="number" min="0" step="any" data-ref="pub:${p.id}.erroValor" data-tipo="num" value="${p.erroValor}" data-rerender><select data-ref="pub:${p.id}.erroTipo" data-rerender><option value="pct"${p.erroTipo !== 'abs' ? ' selected' : ''}>${prop ? '% da faixa de saída' : '% do valor'}</option><option value="abs"${p.erroTipo === 'abs' ? ' selected' : ''}>na unidade da saída</option></select></span><small>${ex} · confere a cada 1 s; 0 = qualquer mudança</small></label>`}
+    </div>`;
+}
 function fmtN(v) { return formatarNumero(num(v, 0), Math.abs(num(v, 0) % 1) > 0 ? 2 : 0); }
 /** Desenho pequeno da reta da saída proporcional, com o ponto atual. */
 function graficoProporcional(p) {
@@ -85,10 +95,21 @@ function graficoProporcional(p) {
 /** Frase legível da regra: QUANDO … → PUBLICA … EM … */
 function resumoRegra(pl, p) {
     const cond = String(p.condicao || '').trim();
+    const modo = p.valorTipo === 'texto' ? 'tempo' : (p.atualizarPor || 'tempo');
+    if (!(p.gatilho === 'borda' && p.valorTipo !== 'proporcional') && modo !== 'tempo') {
+        const lim = p.erroTipo === 'abs' ? fmtN(p.erroValor) : `${fmtN(p.erroValor)} %`;
+        const q = `Quando mudar mais que ${lim}${modo === 'ambos' ? ` (ou a cada ${num(p.periodoS, 60)} s)` : ''}${cond ? `, se <code>${esc(cond)}</code>` : ''}`;
+        return resumoRegraFim(pl, p, q);
+    }
     const quando = p.gatilho === 'borda' && p.valorTipo !== 'proporcional' ? `Quando <code>${esc(cond || '?')}</code> ficar verdadeira` : cond ? `A cada ${num(p.periodoS, 10)} s, se <code>${esc(cond)}</code>` : `A cada ${num(p.periodoS, 10)} s`;
     const prop = p.valorTipo === 'proporcional', borda = p.gatilho === 'borda' && !prop;
     const msg = p.valorTipo === 'texto' ? `<code>${esc(p.mensagem || '?')}</code>` : prop ? `saída proporcional: <code>${esc(p.propEntrada || '?')}</code> de ${fmtN(p.propEntMin)} a ${fmtN(p.propEntMax)} → ${fmtN(p.propSaiMin)} a ${fmtN(p.propSaiMax)}` : `o valor de <code>${esc(p.expr || '?')}</code>`;
     const volta = String(p.mensagemFalso || '') !== '' ? `; ${borda ? 'ao voltar a falsa' : 'quando a condição não vale'}, publica <code>${esc(p.mensagemFalso)}</code>` : '';
+    return `${quando} → publica ${msg} em <code>${esc(topicoCompleto(pl, p.topico) || '?')}</code>${volta}`;
+}
+function resumoRegraFim(pl, p, quando) {
+    const msg = p.valorTipo === 'proporcional' ? `saída proporcional: <code>${esc(p.propEntrada || '?')}</code> de ${fmtN(p.propEntMin)} a ${fmtN(p.propEntMax)} → ${fmtN(p.propSaiMin)} a ${fmtN(p.propSaiMax)}` : `o valor de <code>${esc(p.expr || '?')}</code>`;
+    const volta = String(p.mensagemFalso || '') !== '' ? `; quando a condição não vale, publica <code>${esc(p.mensagemFalso)}</code>` : '';
     return `${quando} → publica ${msg} em <code>${esc(topicoCompleto(pl, p.topico) || '?')}</code>${volta}`;
 }
 function estadoRegraHtml(pl, p) {
@@ -96,6 +117,7 @@ function estadoRegraHtml(pl, p) {
     const partes = [];
     if (er) partes.push(`<span class="falta">${icone('alarmes')} ${esc(er)}</span>`);
     if (r.condAgora != null) partes.push(`condição agora: <b class="${r.condAgora ? 'ok-txt' : ''}">${r.condAgora ? 'verdadeira' : 'falsa'}</b>`);
+    if (p.valorTipo !== 'texto' && p.atualizarPor && p.atualizarPor !== 'tempo' && r.erro != null && Number.isFinite(r.limiteErro)) partes.push(`erro agora: ${formatarNumero(r.erro, 2)} (publica acima de ${formatarNumero(r.limiteErro, 2)})`);
     partes.push(r.ultT ? `último envio: <b>${esc(String(r.ultimo).slice(0, 40))}</b> às ${horaCurta(r.ultT)} (${r.envios} nesta sessão)` : p.ativo ? (estadoConexao(pl.id) === 'conectado' ? 'aguardando a condição' : 'parada: planta sem conexão') : 'regra desligada');
     return partes.join(' · ');
 }
@@ -110,7 +132,7 @@ function htmlPublicacao(pl, p) {
             ${prop ? '' : `<label>Dispara <select data-ref="pub:${p.id}.gatilho" data-rerender><option value="borda"${borda ? ' selected' : ''}>uma vez, quando a condição fica verdadeira</option><option value="periodo"${borda ? '' : ' selected'}>a cada período, enquanto a condição vale</option></select></label>`}
             <label class="campo largo">${borda ? 'Condição (quando)' : 'Só publicar se (opcional)'} <input type="text" data-ref="pub:${p.id}.condicao" data-expr-pl="${pl.id}" value="${escAttr(p.condicao)}" spellcheck="false" placeholder="ex.: umidade > 80 e temperatura > 25" data-rerender><small class="expr-conf"></small></label>
             ${montarCondicaoHtml(pl, p.id)}
-            ${borda ? '' : `<label>${prop ? 'Atualiza a cada (s)' : 'A cada (s)'} <input type="number" min="1" data-ref="pub:${p.id}.periodoS" value="${p.periodoS}" data-rerender></label>`}
+            ${borda ? '' : texto ? `<label>A cada (s) <input type="number" min="1" data-ref="pub:${p.id}.periodoS" value="${p.periodoS}" data-rerender></label>` : camposAtualizacao(p)}
             <label>Tópico <input type="text" data-ref="pub:${p.id}.topico" value="${escAttr(p.topico)}" spellcheck="false" data-rerender><small>${esc(topicoCompleto(pl, p.topico))}</small></label>
             <label>Publica <select data-ref="pub:${p.id}.valorTipo" data-depois="ctl-pub-tipo" data-pl="${pl.id}" data-id="${p.id}"><option value="texto"${texto ? ' selected' : ''}>mensagem fixa (saída digital: ON/OFF, 1/0)</option><option value="proporcional"${prop ? ' selected' : ''}>saída proporcional (faixa de entrada → faixa de saída)</option><option value="equacao"${!texto && !prop ? ' selected' : ''}>resultado de uma equação</option></select></label>
             ${prop ? `<label class="campo largo">Entrada (variável ou equação) <input type="text" data-ref="pub:${p.id}.propEntrada" data-expr-pl="${pl.id}" value="${escAttr(p.propEntrada)}" spellcheck="false" placeholder="ex.: umidade, ou temperatura - setpoint" data-rerender><small class="expr-conf"></small></label>
@@ -124,12 +146,12 @@ function htmlPublicacao(pl, p) {
                 </div>
                 <div class="prop-ver">${graficoProporcional(p)}<p class="nota">Abaixo de ${fmtN(Math.min(num(p.propEntMin, 0), num(p.propEntMax, 100)))} e acima de ${fmtN(Math.max(num(p.propEntMin, 0), num(p.propEntMax, 100)))} a saída fica presa no limite. Para inverter (entrada sobe, saída desce), troque os valores da saída: de 100 até 0.<br><span data-propagora="${p.id}"></span></p></div>
                 <label>Formato <select data-ref="pub:${p.id}.formato"><option value="numero"${p.formato === 'numero' ? ' selected' : ''}>número</option><option value="json"${p.formato === 'json' ? ' selected' : ''}>JSON {"valor", "t"}</option></select></label>
-                <label>Variação mínima para publicar <input type="number" min="0" step="any" data-ref="pub:${p.id}.propBanda" data-tipo="num" value="${p.propBanda}" data-rerender><small>0 = qualquer mudança; evita encher o broker com 50,1 · 50,2 · 50,1…</small></label>`
+`
             : texto ? `<label>Mensagem <input type="text" data-ref="pub:${p.id}.mensagem" value="${escAttr(p.mensagem)}" spellcheck="false" placeholder="ex.: ON, 1, {&quot;cmd&quot;:&quot;liga&quot;}" data-rerender></label>`
                 : `<label class="campo largo">Equação (valor publicado) <input type="text" data-ref="pub:${p.id}.expr" data-expr-pl="${pl.id}" value="${escAttr(p.expr)}" spellcheck="false" data-rerender><small class="expr-conf"></small></label>
                    <label>Formato <select data-ref="pub:${p.id}.formato"><option value="numero"${p.formato === 'numero' ? ' selected' : ''}>número</option><option value="json"${p.formato === 'json' ? ' selected' : ''}>JSON {"valor", "t"}</option></select></label>`}
             <label>${borda ? 'Ao voltar a falsa, publicar (opcional)' : 'Quando a condição não vale, publicar (opcional)'} <input type="text" data-ref="pub:${p.id}.mensagemFalso" value="${escAttr(p.mensagemFalso)}" spellcheck="false" placeholder="${prop ? 'ex.: 0' : 'ex.: OFF'}" data-rerender></label>
-            ${borda ? '' : `<label class="campo-inline"><input type="checkbox" data-ref="pub:${p.id}.soQuandoMuda"${p.soQuandoMuda ? ' checked' : ''}> Só quando o valor muda</label>`}
+            ${borda || (!texto && p.atualizarPor !== 'tempo' && p.atualizarPor) ? '' : `<label class="campo-inline"><input type="checkbox" data-ref="pub:${p.id}.soQuandoMuda"${p.soQuandoMuda ? ' checked' : ''}> Só quando o valor muda</label>`}
             <label>QoS <select data-ref="pub:${p.id}.qos" data-tipo="num"><option value="0"${+p.qos === 0 ? ' selected' : ''}>0</option><option value="1"${+p.qos === 1 ? ' selected' : ''}>1</option><option value="2"${+p.qos === 2 ? ' selected' : ''}>2</option></select></label>
             <label class="campo-inline"><input type="checkbox" data-ref="pub:${p.id}.retain"${p.retain ? ' checked' : ''}> Reter (retain)</label>
         </div><div class="botoes"><button type="button" class="btn btn-secondary btn-sm" data-acao="ctl-pub-testar" data-pl="${pl.id}" data-id="${p.id}">${icone('play')} Publicar agora (teste)</button><button type="button" class="btn btn-danger btn-sm" data-acao="ctl-pub-del" data-pl="${pl.id}" data-id="${p.id}">${icone('lixo')} Excluir</button></div></details>`;
@@ -206,7 +228,7 @@ Object.assign(ACOES, {
     'ctl-pub-tipo': el => {
         const pl = SUP.planta(el.dataset.pl), p = pl.publicacoes.find(x => x.id === el.dataset.id);
         if (p.valorTipo === 'proporcional') {
-            p.gatilho = 'periodo'; p.soQuandoMuda = true; if (!(num(p.periodoS, 0) > 0) || p.periodoS > 10) p.periodoS = 5;
+            p.gatilho = 'periodo'; p.soQuandoMuda = false; p.atualizarPor = 'ambos'; p.erroValor = 2; p.erroTipo = 'pct'; p.periodoS = 60;
             if (!p.propEntrada) { const t = pl.tags.find(x => x.origem !== 'regra' && x.variavel && Number.isFinite(valorTag(x.id)) && x.tipo !== 'estado') || pl.tags.find(x => x.variavel && x.origem !== 'regra'); if (t) { p.propEntrada = t.variavel; p.propEntMin = t.faixa[0]; p.propEntMax = t.faixa[1]; } }
             if (/^(ON|OFF)$/i.test(p.mensagemFalso || '')) p.mensagemFalso = '';
         }

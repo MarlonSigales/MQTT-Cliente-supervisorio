@@ -469,9 +469,9 @@ function cicloRegra(pl, pb, amb, dt, conectado) {
         }
         return;
     }
-    reg.acum += dt;
-    if (reg.acum + 1e-6 < num(pb.periodoS, 10)) return;
-    reg.acum = 0;
+    reg.acum += dt; reg.desdeEnvio = (reg.desdeEnvio || 0) + dt;
+    const modo = pb.valorTipo === 'texto' ? 'tempo' : (pb.atualizarPor || 'tempo');
+    if (modo === 'tempo') { if (reg.acum + 1e-6 < num(pb.periodoS, 10)) return; reg.acum = 0; }
     if (!cond) {      // condição não vale: publica uma vez a mensagem de "desligado", se houver (ex.: 0 para a saída proporcional)
         const mf = String(pb.mensagemFalso || '');
         if (mf !== '' && reg.ultimoV !== '__falso__') { reg.ultimoV = '__falso__'; enviarRegra(pl, pb, reg, mf, 'condição não vale', 0); }
@@ -479,12 +479,20 @@ function cicloRegra(pl, pb, amb, dt, conectado) {
     }
     const m = mensagemDaRegra(pb, reg, amb); if (m == null) return;
     RT.errosCalc.delete(pb.id);
-    if (pb.soQuandoMuda) {
-        const banda = pb.valorTipo === 'proporcional' ? Math.abs(num(pb.propBanda, 0)) : 0;
-        if (reg.ultimoV === reg.v || (banda > 0 && typeof reg.ultimoV === 'number' && Math.abs(reg.v - reg.ultimoV) < banda)) return;
+    let motivo = '';
+    if (modo === 'tempo') {
+        if (pb.soQuandoMuda && reg.ultimoV === reg.v) return;
+    } else {
+        // por erro: confere a cada ciclo; publica quando o valor se afastou do último publicado mais que o permitido
+        const ant = typeof reg.ultimoV === 'number' ? reg.ultimoV : null, lim = limiteErroRegra(pb, ant);
+        reg.erro = ant == null ? null : Math.abs(reg.v - ant); reg.limiteErro = lim;
+        const passou = ant == null || (lim > 0 ? reg.erro > lim : reg.erro > 0);
+        const tempoMax = modo === 'ambos' && reg.desdeEnvio + 1e-6 >= num(pb.periodoS, 60);
+        if (!passou && !tempoMax) return;
+        motivo = ant == null ? '' : passou ? `erro ${formatarNumero(reg.erro, 3)} > ${formatarNumero(lim, 3)}` : 'tempo máximo';
     }
-    reg.ultimoV = reg.v;
-    enviarRegra(pl, pb, reg, m, '');
+    reg.ultimoV = reg.v; reg.desdeEnvio = 0; reg.erro = 0;
+    enviarRegra(pl, pb, reg, m, motivo);
 }
 
 function cicloControlador(pl, c, amb, dt, conectado) {

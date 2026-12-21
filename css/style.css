@@ -665,3 +665,8 @@ body[data-pagina="psicrometria"] .psi-area canvas { cursor: crosshair; }
 .prop-grafico .agora { fill: #c2410c; stroke: #fff; stroke-width: 2; }
 .prop-grafico text { font-size: 11px; fill: var(--suave, #5f6f6d); }
 .prop-ver .nota { flex: 1; min-width: 14rem; }
+
+.atualiza-campos { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: flex-start; }
+.atualiza-campos > label { min-width: 12rem; }
+.erro-campo { display: flex; gap: 0.4rem; }
+.erro-campo input { width: 6rem; }
