@@ -1,5 +1,5 @@
 /**
- * © 2026 Supervisório MQTT — InstAgri, Laboratório de Instrumentação Agrícola (Engenharia Agrícola, UFPel). Código aberto; cópias permitidas desde que citadas.
+ * © 2026 Supervisório MQTT — InstAgri, Laboratório de Instrumentação Agrícola (Engenharia Agrícola, UFPel). Todos os direitos reservados; copiar, reproduzir ou alterar exige autorização do autor (ver LICENSE).
  *
  * NUVEM DA EQUIPE (MEGA) — a mesma do Sistema de Projeto Conceitual: cada equipe usa a sua conta MEGA; só quem tem o
  * e-mail e a senha entra; nada fica público (nunca se cria link). O MEGA criptografa tudo no navegador.
@@ -19,7 +19,8 @@
 
 const NUVEM = {
     pastaRaiz: 'SupervisorioMQTT',
-    fontes: ['https://cdn.jsdelivr.net/npm/megajs@1/dist/main.browser-es.mjs', 'https://esm.sh/megajs@1'],
+    fontes: ['../lib/megajs.mjs', // cópia local (relativa a este arquivo); a de fora fica só de reserva
+        'https://cdn.jsdelivr.net/npm/megajs@1/dist/main.browser-es.mjs', 'https://esm.sh/megajs@1'],
     mega: null, storage: null, email: '', conectando: null,
     enviando: false, ultimoEnvio: null, ultimoErro: '', simulado: null   // simulado: usado pelos testes automáticos
 };

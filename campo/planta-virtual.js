@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * © 2026 Supervisório MQTT — InstAgri, Laboratório de Instrumentação Agrícola (Engenharia Agrícola, UFPel). Código aberto; cópias permitidas desde que citadas.
+ * © 2026 Supervisório MQTT — InstAgri, Laboratório de Instrumentação Agrícola (Engenharia Agrícola, UFPel). Todos os direitos reservados; copiar, reproduzir ou alterar exige autorização do autor (ver LICENSE).
  *
  * PLANTA VIRTUAL SEM NAVEGADOR (Node.js 22 ou mais novo, sem instalar nada): faz o papel do campo num broker MQTT de
  * verdade — publica os sensores, segue os comandos e responde ao status (<prefixo>/status/get → <prefixo>/status).

@@ -1,5 +1,5 @@
 /**
- * © 2026 Supervisório MQTT — InstAgri, Laboratório de Instrumentação Agrícola (Engenharia Agrícola, UFPel). Código aberto; cópias permitidas desde que citadas.
+ * © 2026 Supervisório MQTT — InstAgri, Laboratório de Instrumentação Agrícola (Engenharia Agrícola, UFPel). Todos os direitos reservados; copiar, reproduzir ou alterar exige autorização do autor (ver LICENSE).
  *
  * IMPORTAR CSV DE OUTRO SISTEMA (planilha, registrador, CLP, outro supervisório) para o histórico do navegador.
  * Entende os dois jeitos comuns:

@@ -1,0 +1,14 @@
+Copyright (c) 2026 Marlon Soares Sigales
+Todos os direitos reservados.
+
+Este software (código-fonte, folhas de estilo, páginas, modelos, exemplos e documentação deste repositório) é de
+propriedade do autor. O código está publicado para consulta e uso do sistema por meio do site; nenhuma licença é concedida
+além disso. Sem autorização prévia e por escrito do autor, é proibido copiar, reproduzir, modificar, distribuir, sublicenciar
+ou criar obras derivadas, no todo ou em parte.
+
+Exceções: as bibliotecas de terceiros da pasta lib/ seguem as próprias licenças — JSZip (MIT ou GPLv3) e megajs (MIT,
+lib/LICENSE-megajs.txt) — e os ícones são do Lucide (ISC).
+
+O SOFTWARE É FORNECIDO "NO ESTADO EM QUE SE ENCONTRA", SEM GARANTIAS DE QUALQUER TIPO.
+
+Pedidos de autorização: Marlon Soares Sigales.

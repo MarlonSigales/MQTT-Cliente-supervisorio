@@ -1,4 +1,4 @@
-© 2026 Supervisório MQTT — InstAgri, Laboratório de Instrumentação Agrícola (Engenharia Agrícola, UFPel). Código aberto; cópias permitidas desde que citadas.
+© 2026 Supervisório MQTT — InstAgri, Laboratório de Instrumentação Agrícola (Engenharia Agrícola, UFPel). Todos os direitos reservados; copiar, reproduzir ou alterar exige autorização do autor (ver LICENSE).
 
 TODO / QA — Supervisório MQTT (cliente MQTT supervisório)
 Marcadores: [fazer] [futuro] [resolvido] [rejeitado] [parcial]
@@ -266,3 +266,6 @@ Atualizado em 19/11/2026 (versão 6.2). Os números são fixos (servem de refer�
    antigo. O aviso da Conexão e a falha de conexão lembram de remover o certificado antigo; a página da placa (8080)
    mostra o nome e a impressão digital do certificado e ensina a remover os antigos em Firefox, Chrome/Edge, Android e
    iPhone; o gerar_tls.sh passou a dar nome único a cada CA (placa + data). QA: 37 testes ok.
+
+[resolvido — 27/12/2026] Curadoria de dez/2026: ícones SVG (Lucide) no lugar dos emojis em toda a tela, trocados na hora por js/emojis-icones.js; campos editáveis não são tocados (js/icones.js continua sendo o dos símbolos da planta); link de volta à Central de Aplicativos (da organização) no menu lateral; megajs em cópia local (lib/megajs.mjs); LICENSE incluída e avisos de direitos autorais no padrão dos outros projetos (todos os direitos reservados).
+   QA: 46 testes ok; 11 telas sem erro; arquivo do Projeto Elétrico abre no sinótico. Não testado: MEGA real e broker.

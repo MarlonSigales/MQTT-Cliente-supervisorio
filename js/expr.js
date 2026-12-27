@@ -1,5 +1,5 @@
 /**
- * © 2026 Supervisório MQTT — InstAgri, Laboratório de Instrumentação Agrícola (Engenharia Agrícola, UFPel). Código aberto; cópias permitidas desde que citadas.
+ * © 2026 Supervisório MQTT — InstAgri, Laboratório de Instrumentação Agrícola (Engenharia Agrícola, UFPel). Todos os direitos reservados; copiar, reproduzir ou alterar exige autorização do autor (ver LICENSE).
  *
  * EQUAÇÕES DO USUÁRIO E MATRIZES — sem eval(): a equação vira uma árvore e depois uma função.
  *  Operadores: + - * / ^ %   comparações < <= > >= == !=   lógicos && || ! (ou "e", "ou", "nao" / "and", "or", "not")   condição  c ? a : b

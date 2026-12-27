@@ -1,5 +1,5 @@
 /**
- * © 2026 Supervisório MQTT — InstAgri, Laboratório de Instrumentação Agrícola (Engenharia Agrícola, UFPel). Código aberto; cópias permitidas desde que citadas.
+ * © 2026 Supervisório MQTT — InstAgri, Laboratório de Instrumentação Agrícola (Engenharia Agrícola, UFPel). Todos os direitos reservados; copiar, reproduzir ou alterar exige autorização do autor (ver LICENSE).
  *
  * RELATÓRIOS DO PERÍODO — mesmo design dos relatórios do Gestão de Projetos, QFD e Projeto Conceitual (capa pontilhada
  * com os quadrados verde e limão, títulos numerados com linha limão, tabelas de cabeçalho verde). Um só gerador para a

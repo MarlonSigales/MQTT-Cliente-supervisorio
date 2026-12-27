@@ -1,5 +1,5 @@
 /**
- * © 2026 Supervisório MQTT — InstAgri, Laboratório de Instrumentação Agrícola (Engenharia Agrícola, UFPel). Código aberto; cópias permitidas desde que citadas.
+ * © 2026 Supervisório MQTT — InstAgri, Laboratório de Instrumentação Agrícola (Engenharia Agrícola, UFPel). Todos os direitos reservados; copiar, reproduzir ou alterar exige autorização do autor (ver LICENSE).
  *
  * MODELO PRONTO: UBG DE ARROZ COMPLETA (recebimento → pré-limpeza → secagem → armazenagem → engenho → expedição),
  * montada com os mesmos símbolos e kits do editor (tópicos área/elemento/grandeza), linhas ligadas porta a porta e uma

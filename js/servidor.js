@@ -1,5 +1,5 @@
 /**
- * © 2026 Supervisório MQTT — InstAgri, Laboratório de Instrumentação Agrícola (Engenharia Agrícola, UFPel). Código aberto; cópias permitidas desde que citadas.
+ * © 2026 Supervisório MQTT — InstAgri, Laboratório de Instrumentação Agrícola (Engenharia Agrícola, UFPel). Todos os direitos reservados; copiar, reproduzir ou alterar exige autorização do autor (ver LICENSE).
  *
  * SERVIDOR AGRÍCOLA (Orange Pi com o servidor MQTT de baixo custo do TCC de Jean Pietro Colet De Carli):
  * quando o broker de uma planta é esse servidor, ele publica SERVIDOR/info (retido) e aparece no menu a página

@@ -67,5 +67,4 @@ crítico fica no CLP/embarcado. Ative o Last Will para o campo saber quando o su
 `js/modelos.js` · `js/simulador.js` · `js/grafico.js` · telas em `js/app.js`, `js/paginas.js`, `js/configurar.js`,
 `js/controle-ui.js`, `js/relatorio.js` · testes em `tests/` · pendências e histórico em `todoQA.txt`.
 
-© 2026 Supervisório MQTT — InstAgri, Laboratório de Instrumentação Agrícola (Engenharia Agrícola, UFPel). Desenvolvedor: Marlon Soares Sigales. Código aberto; cópias permitidas
-desde que citadas.
+© 2026 Supervisório MQTT — InstAgri, Laboratório de Instrumentação Agrícola (Engenharia Agrícola, UFPel). Desenvolvedor: Marlon Soares Sigales. Todos os direitos reservados; copiar, reproduzir ou alterar exige autorização do autor (ver LICENSE).
