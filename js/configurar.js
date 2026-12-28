@@ -1,5 +1,5 @@
 /**
- * © 2026 Supervisório MQTT — InstAgri, Laboratório de Instrumentação Agrícola (Engenharia Agrícola, UFPel). Todos os direitos reservados; copiar, reproduzir ou alterar exige autorização do autor (ver LICENSE).
+ * © 2026 Supervisório MQTT — InstAgri, Laboratório de Instrumentação Agrícola (Engenharia Agrícola, UFPel). Código aberto (licença MIT): pode copiar, alterar e distribuir, desde que mantenha a autoria e cite este repositório (ver LICENSE).
  *
  * CONFIGURAR: planta, conexão com o broker, áreas, equipamentos (com horímetro), variáveis (tópicos, equações,
  * integrais, alarmes, faixa e gravação) e alarmes por equação. E a página da NUVEM DA EQUIPE (configuração e histórico).

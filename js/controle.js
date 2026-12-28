@@ -1,5 +1,5 @@
 /**
- * © 2026 Supervisório MQTT — InstAgri, Laboratório de Instrumentação Agrícola (Engenharia Agrícola, UFPel). Todos os direitos reservados; copiar, reproduzir ou alterar exige autorização do autor (ver LICENSE).
+ * © 2026 Supervisório MQTT — InstAgri, Laboratório de Instrumentação Agrícola (Engenharia Agrícola, UFPel). Código aberto (licença MIT): pode copiar, alterar e distribuir, desde que mantenha a autoria e cite este repositório (ver LICENSE).
  *
  * CONTROLADORES DISCRETOS rodados no supervisório (a cada Ts segundos, enquanto a página estiver aberta):
  *  pid    PID paralelo  u = Kp·e + Ki·Σe·Ts + Kd·D; derivada na medida com filtro (N), anti-windup por saturação

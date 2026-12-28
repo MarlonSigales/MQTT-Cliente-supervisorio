@@ -67,4 +67,10 @@ crítico fica no CLP/embarcado. Ative o Last Will para o campo saber quando o su
 `js/modelos.js` · `js/simulador.js` · `js/grafico.js` · telas em `js/app.js`, `js/paginas.js`, `js/configurar.js`,
 `js/controle-ui.js`, `js/relatorio.js` · testes em `tests/` · pendências e histórico em `todoQA.txt`.
 
-© 2026 Supervisório MQTT — InstAgri, Laboratório de Instrumentação Agrícola (Engenharia Agrícola, UFPel). Desenvolvedor: Marlon Soares Sigales. Todos os direitos reservados; copiar, reproduzir ou alterar exige autorização do autor (ver LICENSE).
+## Como citar
+
+SIGALES, Marlon Soares. **Sinótico: Supervisório MQTT**. Pelotas: UFPel, 2026. Software. Disponível em: https://marlonsigales.github.io/MQTT-Cliente-supervisorio/. Código: https://github.com/MarlonSigales/MQTT-Cliente-supervisorio. Acesso em: dia mês ano.
+
+O GitHub também gera a citação em BibTeX e APA no botão "Cite this repository" (arquivo `CITATION.cff`).
+
+© 2026 Supervisório MQTT — InstAgri, Laboratório de Instrumentação Agrícola (Engenharia Agrícola, UFPel). Desenvolvedor: Marlon Soares Sigales. Código aberto (licença MIT): pode copiar, alterar e distribuir, desde que mantenha a autoria e cite este repositório (ver LICENSE).

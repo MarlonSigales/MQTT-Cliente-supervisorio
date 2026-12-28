@@ -1,0 +1,13 @@
+cff-version: 1.2.0
+message: "Se usar este software, cite-o como abaixo."
+type: software
+title: "Sinótico: Supervisório MQTT"
+authors:
+  - family-names: "Sigales"
+    given-names: "Marlon Soares"
+    orcid: "https://orcid.org/0000-0001-8329-6430"
+    affiliation: "Universidade Federal de Pelotas"
+date-released: "2026-12-27"
+license: MIT
+url: "https://marlonsigales.github.io/MQTT-Cliente-supervisorio/"
+repository-code: "https://github.com/MarlonSigales/MQTT-Cliente-supervisorio"
