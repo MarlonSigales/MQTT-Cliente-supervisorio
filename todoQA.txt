@@ -271,3 +271,5 @@ Atualizado em 19/11/2026 (versão 6.2). Os números são fixos (servem de refer�
    QA: 46 testes ok; 11 telas sem erro; arquivo do Projeto Elétrico abre no sinótico. Não testado: MEGA real e broker.
 
 [em aberto — 27/12/2026] Licença: "todos os direitos reservados" até decidir entre registro no INPI e licença livre (ficou como MIT por menos de uma hora em 27/12). O "Como citar" (README e CITATION.cff) fica.
+
+28/12/2026 - Caixa "Atualizar versao" (ligada por padrão): mostra primeiro o essencial; o resto fica em "Mostrar tudo desta tela" e "Mais telas". Nenhum dado muda ao ligar ou desligar.
