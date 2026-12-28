@@ -1,5 +1,5 @@
 /**
- * © 2026 Supervisório MQTT — InstAgri, Laboratório de Instrumentação Agrícola (Engenharia Agrícola, UFPel). Código aberto (licença MIT): pode copiar, alterar e distribuir, desde que mantenha a autoria e cite este repositório (ver LICENSE).
+ * © 2026 Supervisório MQTT — InstAgri, Laboratório de Instrumentação Agrícola (Engenharia Agrícola, UFPel). Todos os direitos reservados; copiar, reproduzir ou alterar exige autorização do autor (ver LICENSE).
  *
  * BROKER MQTT DE TESTE (WebSocket), sem dependências: só Node.js. Serve para testar o supervisório sem internet
  * e para os testes automáticos. NÃO é para produção (sem TLS, sem persistência).

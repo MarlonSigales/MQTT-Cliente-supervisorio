@@ -1,5 +1,5 @@
 /**
- * © 2026 Supervisório MQTT — InstAgri, Laboratório de Instrumentação Agrícola (Engenharia Agrícola, UFPel). Código aberto (licença MIT): pode copiar, alterar e distribuir, desde que mantenha a autoria e cite este repositório (ver LICENSE).
+ * © 2026 Supervisório MQTT — InstAgri, Laboratório de Instrumentação Agrícola (Engenharia Agrícola, UFPel). Todos os direitos reservados; copiar, reproduzir ou alterar exige autorização do autor (ver LICENSE).
  *
  * PLANTA VIRTUAL ("campo" de mentira): publica nos mesmos tópicos que os sensores publicariam e responde aos comandos
  * e às saídas dos controladores. Roda em dois modos:

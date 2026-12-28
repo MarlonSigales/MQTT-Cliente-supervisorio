@@ -73,4 +73,4 @@ SIGALES, Marlon Soares. **Sinótico: Supervisório MQTT**. Pelotas: UFPel, 2026.
 
 O GitHub também gera a citação em BibTeX e APA no botão "Cite this repository" (arquivo `CITATION.cff`).
 
-© 2026 Supervisório MQTT — InstAgri, Laboratório de Instrumentação Agrícola (Engenharia Agrícola, UFPel). Desenvolvedor: Marlon Soares Sigales. Código aberto (licença MIT): pode copiar, alterar e distribuir, desde que mantenha a autoria e cite este repositório (ver LICENSE).
+© 2026 Supervisório MQTT — InstAgri, Laboratório de Instrumentação Agrícola (Engenharia Agrícola, UFPel). Desenvolvedor: Marlon Soares Sigales. Todos os direitos reservados; copiar, reproduzir ou alterar exige autorização do autor (ver LICENSE).

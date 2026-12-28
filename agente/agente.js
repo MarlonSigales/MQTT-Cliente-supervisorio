@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * © 2026 Supervisório MQTT — InstAgri, Laboratório de Instrumentação Agrícola (Engenharia Agrícola, UFPel). Código aberto (licença MIT): pode copiar, alterar e distribuir, desde que mantenha a autoria e cite este repositório (ver LICENSE).
+ * © 2026 Supervisório MQTT — InstAgri, Laboratório de Instrumentação Agrícola (Engenharia Agrícola, UFPel). Todos os direitos reservados; copiar, reproduzir ou alterar exige autorização do autor (ver LICENSE).
  *
  * AGENTE DE BORDA 24 h (Node.js 22+; PC, mini-PC ou Raspberry Pi): roda o supervisório SEM navegador, com a mesma
  * configuração e o mesmo código — conexão MQTT, variáveis calculadas, controladores, publicações, horímetros, alarmes,

@@ -1,5 +1,5 @@
 /**
- * © 2026 Supervisório MQTT — InstAgri, Laboratório de Instrumentação Agrícola (Engenharia Agrícola, UFPel). Código aberto (licença MIT): pode copiar, alterar e distribuir, desde que mantenha a autoria e cite este repositório (ver LICENSE).
+ * © 2026 Supervisório MQTT — InstAgri, Laboratório de Instrumentação Agrícola (Engenharia Agrícola, UFPel). Todos os direitos reservados; copiar, reproduzir ou alterar exige autorização do autor (ver LICENSE).
  *
  * ENTRADAS E SAÍDAS (PORTAS) DOS SÍMBOLOS E LIGAÇÕES TIPADAS.
  * Cada símbolo tem portas de um tipo: material (grão/sólido), ar (ar e gases), líquido (água, leite, óleo), vapor,

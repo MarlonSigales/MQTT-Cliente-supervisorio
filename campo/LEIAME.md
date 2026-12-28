@@ -1,6 +1,6 @@
 # Planta virtual (o "campo" de mentira)
 
-© 2026 Supervisório MQTT — InstAgri, Laboratório de Instrumentação Agrícola (Engenharia Agrícola, UFPel). Código aberto (licença MIT): pode copiar, alterar e distribuir, desde que mantenha a autoria e cite este repositório (ver LICENSE).
+© 2026 Supervisório MQTT — InstAgri, Laboratório de Instrumentação Agrícola (Engenharia Agrícola, UFPel). Todos os direitos reservados; copiar, reproduzir ou alterar exige autorização do autor (ver LICENSE).
 
 Faz o papel dos CLPs e sensores num broker MQTT de verdade: publica as medidas, segue os comandos (liga/desliga com
 retorno de estado, setpoints) e responde ao **status**.
